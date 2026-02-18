@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: worksphere
+  data:
+    mongodb:
+      uri: mongodb+srv://worksphereuser:workSphere@cluster0.bnqttcs.mongodb.net/worksphere?retryWrites=true&w=majority
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+app:
+  api:
+    base-path: /api
+
+logging:
+  level:
+    org.springframework.data.mongodb.core.MongoTemplate: INFO
