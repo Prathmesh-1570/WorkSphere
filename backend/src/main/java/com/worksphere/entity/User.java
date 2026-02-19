@@ -1,8 +1,5 @@
 package com.worksphere.entity;
 
-import com.worksphere.entity.enums.UserStatus;
-import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -11,7 +8,7 @@ import lombok.Setter;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
-import java.util.Set;
+import java.time.Instant;
 
 @Getter
 @Setter
@@ -19,25 +16,25 @@ import java.util.Set;
 @NoArgsConstructor
 @AllArgsConstructor
 @Document(collection = "users")
-public class User extends BaseEntity {
+public class User {
 
     @Id
     private String id;
 
-    @NotBlank
-    private String fullName;
+    private String name;
 
-    @Email
-    @NotBlank
     private String email;
 
-    @NotBlank
-    private String employeeCode;
+    private String password;
+
+    private String phone;
+
+    private String roleId;
 
     private String departmentId;
 
-    private Set<String> roleIds;
+    private String status;
 
     @Builder.Default
-    private UserStatus status = UserStatus.ACTIVE;
+    private Instant createdAt = Instant.now();
 }

@@ -10,17 +10,15 @@ public final class RequestMapper {
     }
 
     public static Request toEntity(RequestCreateDto dto) {
-        Request.RequestBuilder builder = Request.builder()
+        return Request.builder()
                 .title(dto.getTitle())
                 .description(dto.getDescription())
-                .requesterId(dto.getRequesterId())
-                .assigneeId(dto.getAssigneeId());
-
-        if (dto.getPriority() != null) {
-            builder.priority(dto.getPriority());
-        }
-
-        return builder.build();
+                .priority(dto.getPriority())
+                .status(dto.getStatus())
+                .createdBy(dto.getCreatedBy())
+                .assignedTo(dto.getAssignedTo())
+                .deadline(dto.getDeadline())
+                .build();
     }
 
     public static RequestResponseDto toDto(Request request) {
@@ -28,12 +26,12 @@ public final class RequestMapper {
                 .id(request.getId())
                 .title(request.getTitle())
                 .description(request.getDescription())
-                .requesterId(request.getRequesterId())
-                .assigneeId(request.getAssigneeId())
-                .status(request.getStatus())
                 .priority(request.getPriority())
+                .status(request.getStatus())
+                .createdBy(request.getCreatedBy())
+                .assignedTo(request.getAssignedTo())
+                .deadline(request.getDeadline())
                 .createdAt(request.getCreatedAt())
-                .updatedAt(request.getUpdatedAt())
                 .build();
     }
 }

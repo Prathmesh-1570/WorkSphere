@@ -1,8 +1,5 @@
 package com.worksphere.entity;
 
-import com.worksphere.entity.enums.RequestPriority;
-import com.worksphere.entity.enums.RequestStatus;
-import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -11,30 +8,33 @@ import lombok.Setter;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
+import java.time.Instant;
+
 @Getter
 @Setter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 @Document(collection = "requests")
-public class Request extends BaseEntity {
+public class Request {
 
     @Id
     private String id;
 
-    @NotBlank
     private String title;
 
     private String description;
 
-    @NotBlank
-    private String requesterId;
+    private String priority;
 
-    private String assigneeId;
+    private String status;
+
+    private String createdBy;
+
+    private String assignedTo;
+
+    private Instant deadline;
 
     @Builder.Default
-    private RequestStatus status = RequestStatus.OPEN;
-
-    @Builder.Default
-    private RequestPriority priority = RequestPriority.MEDIUM;
+    private Instant createdAt = Instant.now();
 }

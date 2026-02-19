@@ -16,16 +16,19 @@ import java.time.Instant;
 @NoArgsConstructor
 @AllArgsConstructor
 @Document(collection = "assignments")
-public class Assignment extends BaseEntity {
+public class Assignment {
 
     @Id
     private String id;
 
     private String requestId;
 
-    private String assignedToUserId;
+    private String employeeId;
 
-    private String assignedByUserId;
+    private String assignedBy;
 
-    private Instant dueDate;
+    @Builder.Default
+    private Instant assignedAt = Instant.now();
+
+    private String status;
 }

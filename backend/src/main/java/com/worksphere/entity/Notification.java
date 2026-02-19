@@ -8,22 +8,27 @@ import lombok.Setter;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
+import java.time.Instant;
+
 @Getter
 @Setter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 @Document(collection = "notifications")
-public class Notification extends BaseEntity {
+public class Notification {
 
     @Id
     private String id;
 
     private String userId;
 
-    private String title;
-
     private String message;
 
+    private String type;
+
     private boolean read;
+
+    @Builder.Default
+    private Instant createdAt = Instant.now();
 }

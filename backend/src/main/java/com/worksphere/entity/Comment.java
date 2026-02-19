@@ -8,20 +8,25 @@ import lombok.Setter;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 
+import java.time.Instant;
+
 @Getter
 @Setter
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 @Document(collection = "comments")
-public class Comment extends BaseEntity {
+public class Comment {
 
     @Id
     private String id;
 
     private String requestId;
 
-    private String authorUserId;
+    private String userId;
 
-    private String content;
+    private String message;
+
+    @Builder.Default
+    private Instant createdAt = Instant.now();
 }

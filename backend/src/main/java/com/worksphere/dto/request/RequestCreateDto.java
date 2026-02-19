@@ -1,9 +1,10 @@
 package com.worksphere.dto.request;
 
-import com.worksphere.entity.enums.RequestPriority;
 import jakarta.validation.constraints.NotBlank;
 import lombok.Getter;
 import lombok.Setter;
+
+import java.time.Instant;
 
 @Getter
 @Setter
@@ -14,10 +15,14 @@ public class RequestCreateDto {
 
     private String description;
 
+    private String priority;
+
+    private String status;
+
     @NotBlank
-    private String requesterId;
+    private String createdBy;
 
-    private String assigneeId;
+    private String assignedTo;
 
-    private RequestPriority priority;
+    private Instant deadline;
 }

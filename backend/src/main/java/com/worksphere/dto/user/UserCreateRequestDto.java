@@ -2,7 +2,6 @@ package com.worksphere.dto.user;
 
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -11,16 +10,20 @@ import lombok.Setter;
 public class UserCreateRequestDto {
 
     @NotBlank
-    @Size(max = 120)
-    private String fullName;
+    private String name;
 
     @Email
     @NotBlank
     private String email;
 
     @NotBlank
-    @Size(max = 50)
-    private String employeeCode;
+    private String password;
+
+    private String phone;
+
+    private String roleId;
 
     private String departmentId;
+
+    private String status;
 }

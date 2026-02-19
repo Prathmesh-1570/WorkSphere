@@ -1,23 +1,21 @@
 package com.worksphere.dto.user;
 
-import com.worksphere.entity.enums.UserStatus;
 import lombok.Builder;
 import lombok.Getter;
 
 import java.time.Instant;
-import java.util.Set;
 
 @Getter
 @Builder
 public class UserResponseDto {
 
     private String id;
-    private String fullName;
+    private String name;
     private String email;
-    private String employeeCode;
+    private String password;
+    private String phone;
+    private String roleId;
     private String departmentId;
-    private Set<String> roleIds;
-    private UserStatus status;
+    private String status;
     private Instant createdAt;
-    private Instant updatedAt;
 }

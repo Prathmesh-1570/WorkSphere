@@ -3,7 +3,7 @@ spring:
     name: worksphere
   data:
     mongodb:
-      uri: mongodb+srv://worksphereuser:workSphere@cluster0.bnqttcs.mongodb.net/worksphere?retryWrites=true&w=majority
+      uri: ${MONGODB_URI:mongodb+srv://worksphereuser:workSphere@cluster0.bnqttcs.mongodb.net/worksphere_db?retryWrites=true&w=majority}
 
 server:
   port: 8080

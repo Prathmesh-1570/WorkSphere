@@ -11,24 +11,27 @@ public final class UserMapper {
 
     public static User toEntity(UserCreateRequestDto dto) {
         return User.builder()
-                .fullName(dto.getFullName())
+                .name(dto.getName())
                 .email(dto.getEmail())
-                .employeeCode(dto.getEmployeeCode())
+                .password(dto.getPassword())
+                .phone(dto.getPhone())
+                .roleId(dto.getRoleId())
                 .departmentId(dto.getDepartmentId())
+                .status(dto.getStatus())
                 .build();
     }
 
     public static UserResponseDto toDto(User user) {
         return UserResponseDto.builder()
                 .id(user.getId())
-                .fullName(user.getFullName())
+                .name(user.getName())
                 .email(user.getEmail())
-                .employeeCode(user.getEmployeeCode())
+                .password(user.getPassword())
+                .phone(user.getPhone())
+                .roleId(user.getRoleId())
                 .departmentId(user.getDepartmentId())
-                .roleIds(user.getRoleIds())
                 .status(user.getStatus())
                 .createdAt(user.getCreatedAt())
-                .updatedAt(user.getUpdatedAt())
                 .build();
     }
 }
