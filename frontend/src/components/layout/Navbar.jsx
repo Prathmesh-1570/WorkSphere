@@ -1,22 +1,26 @@
 import { useMemo, useState } from 'react'
-import { FiBell, FiMenu, FiX } from 'react-icons/fi'
+import { FiBell, FiMenu, FiMoon, FiSun, FiX } from 'react-icons/fi'
 import { useLocation } from 'react-router-dom'
 import { useAuth } from '../../hooks/useAuth'
+import { useApp } from '../../hooks/useApp'
 
 const titleMap = {
-  '/dashboard': 'Dashboard',
-  '/users': 'Employees / Users',
-  '/departments': 'Departments',
-  '/requests': 'Requests',
-  '/assignments': 'Assignments',
-  '/notifications': 'Notifications',
-  '/reports': 'Reports',
-  '/settings': 'Settings'
+  '/app/dashboard': 'Dashboard',
+  '/app/employees': 'Employees',
+  '/app/users': 'Employees',
+  '/app/departments': 'Departments',
+  '/app/requests': 'Requests',
+  '/app/assignments': 'Assignments',
+  '/app/scheduling': 'Scheduling',
+  '/app/notifications': 'Notifications',
+  '/app/reports': 'Reports',
+  '/app/settings': 'Settings'
 }
 
-function Navbar({ onToggleSidebar, sidebarOpen, notifications = [] }) {
+function Navbar({ onToggleSidebar, sidebarOpen, notifications = [], onMarkRead }) {
   const location = useLocation()
   const { auth } = useAuth()
+  const { theme, toggleTheme } = useApp()
   const [showPreview, setShowPreview] = useState(false)
 
   const title = useMemo(() => {
@@ -50,7 +54,14 @@ function Navbar({ onToggleSidebar, sidebarOpen, notifications = [] }) {
               {notifications.slice(0, 4).map((item) => (
                 <div key={item.id} className="notification-item">
                   <p>{item.message}</p>
-                  <small>{item.date}</small>
+                  <small>
+                    {item.date}{' '}
+                    {!item.read ? (
+                      <button type="button" className="link-btn" onClick={() => onMarkRead?.(item.id)}>
+                        Mark read
+                      </button>
+                    ) : null}
+                  </small>
                 </div>
               ))}
               {notifications.length === 0 ? <p className="muted">No notifications yet.</p> : null}
@@ -58,11 +69,18 @@ function Navbar({ onToggleSidebar, sidebarOpen, notifications = [] }) {
           ) : null}
         </div>
 
+        <button type="button" className="icon-btn" onClick={toggleTheme} title="Toggle dark mode">
+          {theme === 'dark' ? <FiSun /> : <FiMoon />}
+        </button>
+
         <div className="profile-box">
           <div className="avatar">{auth?.user?.name?.[0]?.toUpperCase() || 'U'}</div>
           <div>
             <strong>{auth?.user?.name || 'User'}</strong>
-            <p>{auth?.user?.role || 'Employee'}</p>
+            <p>
+              {auth?.user?.role || 'Employee'}
+              {auth?.user?.department ? ` • ${auth.user.department}` : ''}
+            </p>
           </div>
         </div>
       </div>

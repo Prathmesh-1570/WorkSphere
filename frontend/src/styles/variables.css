@@ -14,4 +14,20 @@
   --radius-lg: 18px;
   --shadow-soft: 0 10px 20px rgba(15, 23, 42, 0.06);
   --shadow-card: 0 6px 16px rgba(15, 23, 42, 0.08);
+  --color-sidebar-bg: #0f172a;
+  --color-sidebar-text: #cbd5e1;
+  --color-sidebar-muted: #94a3b8;
+}
+
+[data-theme='dark'] {
+  --color-bg: #020617;
+  --color-surface: #0f172a;
+  --color-text: #e2e8f0;
+  --color-text-muted: #94a3b8;
+  --color-border: #1e293b;
+  --shadow-soft: 0 10px 20px rgba(2, 6, 23, 0.35);
+  --shadow-card: 0 6px 16px rgba(2, 6, 23, 0.4);
+  --color-sidebar-bg: #020617;
+  --color-sidebar-text: #cbd5e1;
+  --color-sidebar-muted: #64748b;
 }

@@ -21,6 +21,7 @@ public class Department {
     @Id
     private String id;
 
+    private String companyId;
     private String name;
 
     private String managerId;

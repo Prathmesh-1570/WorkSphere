@@ -64,7 +64,7 @@
 
 .toolbar {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr auto;
+  grid-template-columns: 2fr 1fr 1fr 1fr;
   gap: 0.8rem;
   align-items: end;
 }
@@ -114,7 +114,8 @@ textarea {
   border-radius: 10px;
   padding: 0.62rem 0.75rem;
   font: inherit;
-  background: #fff;
+  color: var(--color-text);
+  background: var(--color-surface);
 }
 
 textarea {
@@ -149,14 +150,36 @@ textarea:focus {
   color: #fff;
 }
 
+.btn-secondary {
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+}
+
+.btn-secondary:hover {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  box-shadow: 0 6px 14px rgba(37, 99, 235, 0.12);
+}
+
+
 .btn-ghost {
-  background: #e2e8f0;
+  background: color-mix(in srgb, var(--color-surface) 65%, #cbd5e1 35%);
   color: var(--color-dark);
 }
 
 .btn-danger {
   background: #fee2e2;
   color: #b91c1c;
+}
+
+[data-theme='dark'] .btn-danger {
+  background: #451a1a;
+  color: #fca5a5;
+}
+
+[data-theme='dark'] .btn-ghost {
+  color: var(--color-text);
 }
 
 .table-card {
@@ -236,6 +259,26 @@ th {
   color: #b91c1c;
 }
 
+[data-theme='dark'] .badge-default {
+  background: #1e3a8a;
+  color: #bfdbfe;
+}
+
+[data-theme='dark'] .badge-success {
+  background: #14532d;
+  color: #bbf7d0;
+}
+
+[data-theme='dark'] .badge-warning {
+  background: #78350f;
+  color: #fde68a;
+}
+
+[data-theme='dark'] .badge-danger {
+  background: #7f1d1d;
+  color: #fecaca;
+}
+
 .loader-wrap {
   min-height: 50vh;
   display: grid;
@@ -283,6 +326,34 @@ th {
   margin-bottom: 0.8rem;
 }
 
+.roles-modal-content {
+  max-width: 760px;
+}
+
+.role-permissions-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+.role-permission-option {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  padding: 0.45rem 0.55rem;
+}
+
+.role-permission-option input {
+  width: auto;
+}
+
+.role-permission-option span {
+  font-size: 0.88rem;
+  text-transform: capitalize;
+}
+
 .settings-tags {
   display: flex;
   gap: 0.5rem;
@@ -297,6 +368,56 @@ th {
   font-weight: 600;
 }
 
+[data-theme='dark'] .settings-tags span {
+  background: #1e293b;
+}
+
+.schedule-calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-top: 0.8rem;
+}
+
+.calendar-day {
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  padding: 0.7rem;
+  text-align: center;
+}
+
+.calendar-day h4 {
+  font-size: 0.92rem;
+  margin-bottom: 0.3rem;
+}
+
+.workload-list {
+  margin-top: 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.workload-item {
+  display: grid;
+  grid-template-columns: 1fr 220px;
+  gap: 0.8rem;
+  align-items: center;
+}
+
+.workload-bar {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--color-border);
+  overflow: hidden;
+}
+
+.workload-bar span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, var(--color-primary), var(--color-success));
+}
+
 @media (max-width: 1200px) {
   .stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -309,10 +430,34 @@ th {
   .two-columns {
     grid-template-columns: 1fr;
   }
+
+  .roles-modal-content {
+    max-width: 560px;
+  }
+
+  .role-permissions-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .schedule-calendar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .workload-item {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 640px) {
   .stats-grid {
     grid-template-columns: 1fr;
+  }
+
+  .role-permissions-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .schedule-calendar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

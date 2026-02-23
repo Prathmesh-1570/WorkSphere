@@ -5,6 +5,7 @@ import {
   FiGrid,
   FiClipboard,
   FiCheckSquare,
+  FiCalendar,
   FiBell,
   FiPieChart,
   FiSettings,
@@ -13,14 +14,15 @@ import {
 import { useAuth } from '../../hooks/useAuth'
 
 const items = [
-  { label: 'Dashboard', path: '/dashboard', icon: FiBarChart2 },
-  { label: 'Employees / Users', path: '/users', icon: FiUsers },
-  { label: 'Departments', path: '/departments', icon: FiGrid },
-  { label: 'Requests', path: '/requests', icon: FiClipboard },
-  { label: 'Assignments', path: '/assignments', icon: FiCheckSquare },
-  { label: 'Notifications', path: '/notifications', icon: FiBell },
-  { label: 'Reports', path: '/reports', icon: FiPieChart },
-  { label: 'Settings', path: '/settings', icon: FiSettings }
+  { label: 'Dashboard', path: '/app/dashboard', icon: FiBarChart2 },
+  { label: 'Employees', path: '/app/employees', icon: FiUsers },
+  { label: 'Departments', path: '/app/departments', icon: FiGrid },
+  { label: 'Requests', path: '/app/requests', icon: FiClipboard },
+  { label: 'Assignments', path: '/app/assignments', icon: FiCheckSquare },
+  { label: 'Scheduling', path: '/app/scheduling', icon: FiCalendar },
+  { label: 'Notifications', path: '/app/notifications', icon: FiBell },
+  { label: 'Reports', path: '/app/reports', icon: FiPieChart },
+  { label: 'Settings', path: '/app/settings', icon: FiSettings }
 ]
 
 function Sidebar({ open, onNavigate }) {

@@ -26,7 +26,6 @@ public final class UserMapper {
                 .id(user.getId())
                 .name(user.getName())
                 .email(user.getEmail())
-                .password(user.getPassword())
                 .phone(user.getPhone())
                 .roleId(user.getRoleId())
                 .departmentId(user.getDepartmentId())

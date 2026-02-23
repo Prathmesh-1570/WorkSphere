@@ -1,7 +1,7 @@
-import Button from './Button'
+import Pagination from './Pagination'
 
 function Table({ columns, rows, page = 1, pageSize = 10, total = 0, onPageChange, emptyText = 'No data found.' }) {
-  const totalPages = Math.max(1, Math.ceil(total / pageSize))
+  const safeOnPageChange = onPageChange || (() => {})
 
   return (
     <div className="table-card">
@@ -35,19 +35,7 @@ function Table({ columns, rows, page = 1, pageSize = 10, total = 0, onPageChange
           </tbody>
         </table>
       </div>
-      <div className="table-pagination">
-        <span>
-          Page {page} of {totalPages}
-        </span>
-        <div className="inline-actions">
-          <Button variant="ghost" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
-            Previous
-          </Button>
-          <Button variant="ghost" disabled={page >= totalPages} onClick={() => onPageChange(page + 1)}>
-            Next
-          </Button>
-        </div>
-      </div>
+      <Pagination page={page} pageSize={pageSize} total={total} onPageChange={safeOnPageChange} />
     </div>
   )
 }

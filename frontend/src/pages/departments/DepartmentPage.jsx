@@ -1,31 +1,19 @@
-import { useEffect, useState } from 'react'
-import api from '../../services/api'
+import { useMemo, useState } from 'react'
 import Input from '../../components/common/Input'
 import Button from '../../components/common/Button'
 import Table from '../../components/common/Table'
+import { useApp } from '../../hooks/useApp'
+import { matchesSearch, paginate } from '../../utils/helpers'
 
 const initialDepartment = { name: '', manager: '', description: '' }
 
 function DepartmentPage() {
-  const [departments, setDepartments] = useState([])
+  const { departments, upsertDepartment, deleteDepartment } = useApp()
   const [form, setForm] = useState(initialDepartment)
   const [editingId, setEditingId] = useState(null)
-
-  useEffect(() => {
-    const loadDepartments = async () => {
-      try {
-        const response = await api.get('/departments')
-        setDepartments(response?.data?.content || response?.data || [])
-      } catch {
-        setDepartments([
-          { id: 1, name: 'Operations', manager: 'Ava Johnson', description: 'Core operations support' },
-          { id: 2, name: 'HR', manager: 'Mason Lee', description: 'Workforce and policy management' }
-        ])
-      }
-    }
-
-    loadDepartments()
-  }, [])
+  const [search, setSearch] = useState('')
+  const [page, setPage] = useState(1)
+  const pageSize = 8
 
   const onChange = (event) => {
     const { name, value } = event.target
@@ -39,24 +27,7 @@ function DepartmentPage() {
 
   const onSave = async (event) => {
     event.preventDefault()
-    if (editingId) {
-      try {
-        await api.put(`/departments/${editingId}`, form)
-      } catch {
-        // optimistic local update
-      }
-      setDepartments((prev) => prev.map((item) => (item.id === editingId ? { ...item, ...form } : item)))
-      resetForm()
-      return
-    }
-
-    try {
-      const response = await api.post('/departments', form)
-      const created = response?.data || { id: Date.now(), ...form }
-      setDepartments((prev) => [created, ...prev])
-    } catch {
-      setDepartments((prev) => [{ id: Date.now(), ...form }, ...prev])
-    }
+    await upsertDepartment({ ...form, id: editingId || undefined })
     resetForm()
   }
 
@@ -70,13 +41,15 @@ function DepartmentPage() {
   }
 
   const onDelete = async (id) => {
-    try {
-      await api.delete(`/departments/${id}`)
-    } catch {
-      // optimistic local update
-    }
-    setDepartments((prev) => prev.filter((item) => item.id !== id))
+    await deleteDepartment(id)
   }
+
+  const filtered = useMemo(
+    () => departments.filter((item) => matchesSearch(item.name, search) || matchesSearch(item.manager, search)),
+    [departments, search]
+  )
+
+  const rows = useMemo(() => paginate(filtered, page, pageSize), [filtered, page])
 
   const columns = [
     { key: 'name', label: 'Department Name' },
@@ -113,6 +86,16 @@ function DepartmentPage() {
             onChange={onChange}
             className="form-full-width"
           />
+          <Input
+            label="Search Department"
+            name="search"
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value)
+              setPage(1)
+            }}
+            className="form-full-width"
+          />
           <div className="inline-actions form-full-width">
             {editingId ? (
               <Button type="button" variant="ghost" onClick={resetForm}>
@@ -124,7 +107,7 @@ function DepartmentPage() {
         </form>
       </section>
 
-      <Table columns={columns} rows={departments} page={1} pageSize={departments.length || 1} total={departments.length} onPageChange={() => {}} />
+      <Table columns={columns} rows={rows} page={page} pageSize={pageSize} total={filtered.length} onPageChange={setPage} />
     </div>
   )
 }

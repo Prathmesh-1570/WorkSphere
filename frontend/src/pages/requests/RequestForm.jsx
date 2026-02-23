@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import Input from '../../components/common/Input'
 import Button from '../../components/common/Button'
-import { createRequest, getRequestById, updateRequest } from '../../services/requestService'
+import { useApp } from '../../hooks/useApp'
 
 const initialForm = {
   title: '',
@@ -18,25 +18,15 @@ function RequestForm() {
   const navigate = useNavigate()
   const { id } = useParams()
   const isEdit = Boolean(id)
+  const { requests, employees, upsertRequest } = useApp()
 
-  const [form, setForm] = useState(initialForm)
-  const [loading, setLoading] = useState(false)
+  const editingRequest = useMemo(
+    () => requests.find((item) => String(item.id) === String(id)) || initialForm,
+    [requests, id]
+  )
+
+  const [form, setForm] = useState(editingRequest)
   const [error, setError] = useState('')
-
-  useEffect(() => {
-    const load = async () => {
-      if (!isEdit) {
-        return
-      }
-      try {
-        const response = await getRequestById(id)
-        setForm((prev) => ({ ...prev, ...response?.data }))
-      } catch {
-        setError('Unable to load request details.')
-      }
-    }
-    load()
-  }, [id, isEdit])
 
   const onChange = (event) => {
     const { name, value } = event.target
@@ -46,19 +36,14 @@ function RequestForm() {
   const onSubmit = async (event) => {
     event.preventDefault()
     setError('')
-    try {
-      setLoading(true)
-      if (isEdit) {
-        await updateRequest(id, form)
-      } else {
-        await createRequest(form)
-      }
-      navigate('/requests')
-    } catch (submitError) {
-      setError(submitError?.response?.data?.message || 'Failed to save request.')
-    } finally {
-      setLoading(false)
+
+    if (!form.title || !form.deadline || !form.createdBy) {
+      setError('Title, deadline and created by are required.')
+      return
     }
+
+    await upsertRequest({ ...form, id: isEdit ? id : undefined })
+    navigate('/app/requests')
   }
 
   return (
@@ -87,8 +72,18 @@ function RequestForm() {
           className="form-full-width"
         />
         <Input label="Deadline" name="deadline" type="date" value={form.deadline} onChange={onChange} />
-        <Input label="Created By" name="createdBy" value={form.createdBy} onChange={onChange} />
-        <Input label="Assigned To" name="assignedTo" value={form.assignedTo} onChange={onChange} />
+        <Input label="Created By" name="createdBy" value={form.createdBy} onChange={onChange} required />
+        <Input
+          label="Assigned Employee"
+          name="assignedTo"
+          as="select"
+          value={form.assignedTo}
+          onChange={onChange}
+          options={[
+            { label: 'Select employee', value: '' },
+            ...employees.map((employee) => ({ label: employee.name, value: employee.name }))
+          ]}
+        />
         <Input
           label="Status"
           name="status"
@@ -105,12 +100,10 @@ function RequestForm() {
         {error ? <p className="error-text form-full-width">{error}</p> : null}
 
         <div className="inline-actions form-full-width">
-          <Button type="button" variant="ghost" onClick={() => navigate('/requests')}>
+          <Button type="button" variant="ghost" onClick={() => navigate('/app/requests')}>
             Cancel
           </Button>
-          <Button type="submit" disabled={loading}>
-            {loading ? 'Saving...' : 'Save Request'}
-          </Button>
+          <Button type="submit">Save Request</Button>
         </div>
       </form>
     </section>

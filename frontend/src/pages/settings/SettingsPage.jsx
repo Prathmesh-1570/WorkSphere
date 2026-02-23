@@ -14,20 +14,6 @@ function SettingsPage() {
           </button>
         </form>
       </div>
-
-      <div className="panel">
-        <div className="panel__header">
-          <h3>Roles & Permissions</h3>
-        </div>
-        <p className="muted-text">
-          Role and permission management will be connected with backend authorization module in a future phase.
-        </p>
-        <div className="permission-placeholder">
-          <span>ADMIN</span>
-          <span>MANAGER</span>
-          <span>EMPLOYEE</span>
-        </div>
-      </div>
     </section>
   )
 }

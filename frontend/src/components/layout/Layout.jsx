@@ -1,31 +1,13 @@
 import { Outlet } from 'react-router-dom'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Sidebar from './Sidebar'
 import Navbar from './Navbar'
-import { getNotifications } from '../../services/notificationService'
-
-const fallbackNotifications = [
-  { id: 1, message: 'New request submitted by Jane Doe', date: '2 mins ago', read: false },
-  { id: 2, message: 'Assignment updated for Q1 Audit', date: '1 hour ago', read: true }
-]
+import Footer from './Footer'
+import { useApp } from '../../hooks/useApp'
 
 function Layout() {
   const [sidebarOpen, setSidebarOpen] = useState(false)
-  const [notifications, setNotifications] = useState([])
-
-  useEffect(() => {
-    const loadNotifications = async () => {
-      try {
-        const response = await getNotifications({ page: 1, size: 6 })
-        const payload = response?.data?.content || response?.data || []
-        setNotifications(Array.isArray(payload) ? payload : fallbackNotifications)
-      } catch {
-        setNotifications(fallbackNotifications)
-      }
-    }
-
-    loadNotifications()
-  }, [])
+  const { notifications, markNotificationRead } = useApp()
 
   return (
     <div className="app-layout">
@@ -35,10 +17,12 @@ function Layout() {
           onToggleSidebar={() => setSidebarOpen((prev) => !prev)}
           sidebarOpen={sidebarOpen}
           notifications={notifications}
+          onMarkRead={markNotificationRead}
         />
         <main className="page-container">
           <Outlet />
         </main>
+        <Footer />
       </div>
     </div>
   )

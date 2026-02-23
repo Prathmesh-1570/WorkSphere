@@ -1,12 +1,15 @@
 import { useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import Input from '../../components/common/Input'
 import Button from '../../components/common/Button'
 import { useAuth } from '../../hooks/useAuth'
+import { getPostLoginPath, normalizePlan } from '../../utils/plan'
+import { getRoleHomePath } from '../../utils/role'
 
 function Login() {
   const navigate = useNavigate()
   const location = useLocation()
+  const [searchParams] = useSearchParams()
   const { login, loading } = useAuth()
 
   const [form, setForm] = useState({ email: '', password: '', rememberMe: true })
@@ -22,8 +25,18 @@ function Login() {
     setError('')
 
     try {
-      await login(form)
-      navigate(location.state?.from?.pathname || '/dashboard', { replace: true })
+      const result = await login(form)
+      const planFromUrl = searchParams.get('plan')
+      const plan = normalizePlan(planFromUrl || result?.user?.plan || sessionStorage.getItem('selectedPlan') || 'all-in-one')
+      sessionStorage.setItem('selectedPlan', plan)
+      const userPayload = {
+        ...result?.user,
+        plan,
+        onboardingCompleted: result?.onboardingCompleted
+      }
+      const roleHome = userPayload?.role ? getRoleHomePath(userPayload.role) : null
+      const fallbackPath = roleHome || getPostLoginPath(userPayload)
+      navigate(location.state?.from?.pathname || fallbackPath, { replace: true })
     } catch (submitError) {
       setError(submitError?.response?.data?.message || 'Invalid credentials. Please try again.')
     }
@@ -34,6 +47,7 @@ function Login() {
       <div className="auth-card">
         <h1>Welcome to WorkSphere</h1>
         <p>Login to continue managing workforce and requests.</p>
+        <p className="muted">Demo: admin@worksphere.com / admin123</p>
 
         <form onSubmit={onSubmit} className="form-grid">
           <Input

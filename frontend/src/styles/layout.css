@@ -5,8 +5,8 @@
 }
 
 .sidebar {
-  background: var(--color-dark);
-  color: #cbd5e1;
+  background: var(--color-sidebar-bg);
+  color: var(--color-sidebar-text);
   padding: 1rem;
   display: flex;
   flex-direction: column;
@@ -36,7 +36,7 @@
 }
 
 .sidebar-brand p {
-  color: #94a3b8;
+  color: var(--color-sidebar-muted);
   font-size: 0.78rem;
 }
 
@@ -49,7 +49,7 @@
 .sidebar-link {
   border: 0;
   background: transparent;
-  color: #cbd5e1;
+  color: var(--color-sidebar-text);
   display: flex;
   align-items: center;
   gap: 0.7rem;
@@ -164,7 +164,7 @@
   top: 44px;
   right: 0;
   width: 300px;
-  background: #fff;
+  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: 12px;
   box-shadow: var(--shadow-card);
@@ -178,7 +178,7 @@
 
 .notification-item {
   padding: 0.45rem 0;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid var(--color-border);
 }
 
 .notification-item p {

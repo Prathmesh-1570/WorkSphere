@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import Input from '../../components/common/Input'
 import Button from '../../components/common/Button'
 import Table from '../../components/common/Table'
 import Badge from '../../components/common/Badge'
-import { createAssignment, getAssignments, updateAssignment } from '../../services/assignmentService'
+import { useApp } from '../../hooks/useApp'
 
 const initialForm = {
   requestId: '',
@@ -14,44 +14,9 @@ const initialForm = {
 }
 
 function AssignmentPage() {
+  const { assignments, requests, employees, upsertAssignment } = useApp()
   const [form, setForm] = useState(initialForm)
-  const [assignments, setAssignments] = useState([])
   const [editingId, setEditingId] = useState(null)
-
-  useEffect(() => {
-    const load = async () => {
-      try {
-        const response = await getAssignments()
-        const payload = response?.data?.content || response?.data || []
-        setAssignments(
-          payload.length
-            ? payload
-            : [
-                {
-                  id: 201,
-                  requestId: 'REQ-101',
-                  employee: 'Mia Walker',
-                  assignedBy: 'Ava Johnson',
-                  assignmentDate: '2026-02-18',
-                  status: 'ASSIGNED'
-                }
-              ]
-        )
-      } catch {
-        setAssignments([
-          {
-            id: 201,
-            requestId: 'REQ-101',
-            employee: 'Mia Walker',
-            assignedBy: 'Ava Johnson',
-            assignmentDate: '2026-02-18',
-            status: 'ASSIGNED'
-          }
-        ])
-      }
-    }
-    load()
-  }, [])
 
   const onChange = (event) => {
     const { name, value } = event.target
@@ -63,26 +28,9 @@ function AssignmentPage() {
     setEditingId(null)
   }
 
-  const onSubmit = async (event) => {
+  const onSubmit = (event) => {
     event.preventDefault()
-    if (editingId) {
-      try {
-        await updateAssignment(editingId, form)
-      } catch {
-        // optimistic local update
-      }
-      setAssignments((prev) => prev.map((item) => (item.id === editingId ? { ...item, ...form } : item)))
-      resetForm()
-      return
-    }
-
-    try {
-      const response = await createAssignment(form)
-      const payload = response?.data || { id: Date.now(), ...form }
-      setAssignments((prev) => [payload, ...prev])
-    } catch {
-      setAssignments((prev) => [{ id: Date.now(), ...form }, ...prev])
-    }
+    upsertAssignment({ ...form, id: editingId || undefined })
     resetForm()
   }
 
@@ -124,8 +72,30 @@ function AssignmentPage() {
       <section className="card form-card">
         <h3>{editingId ? 'Update Assignment' : 'Assign Task'}</h3>
         <form onSubmit={onSubmit} className="form-grid two-columns">
-          <Input label="Request Selection" name="requestId" value={form.requestId} onChange={onChange} required />
-          <Input label="Employee Selection" name="employee" value={form.employee} onChange={onChange} required />
+          <Input
+            label="Request Selection"
+            name="requestId"
+            as="select"
+            value={form.requestId}
+            onChange={onChange}
+            options={[
+              { label: 'Select request', value: '' },
+              ...requests.map((request) => ({ label: request.title, value: request.id }))
+            ]}
+            required
+          />
+          <Input
+            label="Employee Selection"
+            name="employee"
+            as="select"
+            value={form.employee}
+            onChange={onChange}
+            options={[
+              { label: 'Select employee', value: '' },
+              ...employees.map((employee) => ({ label: employee.name, value: employee.name }))
+            ]}
+            required
+          />
           <Input label="Assigned By" name="assignedBy" value={form.assignedBy} onChange={onChange} required />
           <Input
             label="Assignment Date"
