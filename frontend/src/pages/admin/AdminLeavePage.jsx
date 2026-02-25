@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import DashboardLayout from '../../components/dashboard/DashboardLayout'
 import DashboardStatCard from '../../components/dashboard/DashboardStatCard'
 import Modal from '../../components/common/Modal'
-import { FiCalendar } from 'react-icons/fi'
+import { FiCalendar, FiEdit2, FiShield, FiTrendingUp } from 'react-icons/fi'
 import { getLeavePolicies, updateLeavePolicies } from '../../services/adminService'
 import { useAuth } from '../../hooks/useAuth'
 
@@ -83,6 +83,7 @@ export default function AdminLeavePage() {
     return {
       total,
       count: leaveTypes.length,
+      average: leaveTypes.length ? (total / leaveTypes.length).toFixed(1) : 0,
       highest: leaveTypes.reduce((max, item) => (item.days > max.days ? item : max), leaveTypes[0])
     }
   }, [leaveTypes])
@@ -92,27 +93,44 @@ export default function AdminLeavePage() {
       <div className="dash-page-header">
         <div>
           <h1 className="dash-page-title">Leave Management</h1>
-          <p className="dash-page-subtitle">Keep leave policy definitions consistent and transparent</p>
+          <p className="dash-page-subtitle">Configure leave allocations with a clear, modern policy workspace</p>
         </div>
         <div className="dash-page-actions">
-          <button className="btn btn-secondary" onClick={() => setShowPolicyModal(true)}>Edit Policies</button>
+          <button className="btn btn-secondary" onClick={() => setShowPolicyModal(true)} disabled={loading}>
+            <FiEdit2 /> Edit Policies
+          </button>
         </div>
       </div>
 
-      {feedback.message ? <div className="dash-card">{feedback.message}</div> : null}
+      {feedback.message ? <div className={`dash-card admin-leave-feedback ${feedback.type === 'error' ? 'is-error' : 'is-success'}`}>{feedback.message}</div> : null}
 
-      <div className="dash-grid dash-grid-4" style={{ marginBottom: '1.5rem' }}>
+      <div className="dash-grid dash-grid-4 admin-leave-stats-grid">
         {leaveTypes.map((type) => (
           <DashboardStatCard key={type.name} title={type.name} value={type.days} icon={FiCalendar} color={type.color} />
         ))}
       </div>
 
-      <div className="dash-grid dash-grid-2">
-        <div className="dash-card">
+      <div className="dash-grid dash-grid-3 admin-leave-insights-grid">
+        <div className="dash-card admin-leave-insight-card">
+          <p className="dash-stat-title">Total Leave Pool</p>
+          <p className="dash-stat-value">{summary.total} days</p>
+        </div>
+        <div className="dash-card admin-leave-insight-card">
+          <p className="dash-stat-title">Average by Type</p>
+          <p className="dash-stat-value">{summary.average} days</p>
+        </div>
+        <div className="dash-card admin-leave-insight-card">
+          <p className="dash-stat-title">Largest Allocation</p>
+          <p className="dash-stat-value">{summary.highest?.name || 'N/A'}</p>
+        </div>
+      </div>
+
+      <div className="dash-grid dash-grid-2 admin-leave-policy-grid">
+        <div className="dash-card admin-leave-policy-card">
           <div className="dash-card-header">
             <h3 className="dash-card-title">Policy Overview</h3>
           </div>
-          <div className="dash-grid dash-grid-3" style={{ marginBottom: 0 }}>
+          <div className="dash-grid dash-grid-3 admin-leave-policy-overview-grid">
             <div className="dash-stat-card">
               <p className="dash-stat-title">Total Leave Pool</p>
               <p className="dash-stat-value">{summary.total} days</p>
@@ -127,15 +145,27 @@ export default function AdminLeavePage() {
             </div>
           </div>
         </div>
-        <div className="dash-card">
+
+        <div className="dash-card admin-leave-policy-card">
           <div className="dash-card-header">
-            <h3 className="dash-card-title">Policy Notes</h3>
+            <h3 className="dash-card-title">Policy Notes & Controls</h3>
           </div>
-          <p className="dash-text-muted">
-            Define leave limits per type, align with local compliance, and review annually. These settings affect leave balances for every employee.
-          </p>
-          <div className="inline-actions" style={{ marginTop: '1rem' }}>
-            <button className="btn btn-primary" onClick={() => setShowPolicyModal(true)}>Update Policy</button>
+          <div className="admin-leave-note-list">
+            <div className="admin-leave-note-item">
+              <FiShield />
+              <span>Align leave limits with company policy and local compliance.</span>
+            </div>
+            <div className="admin-leave-note-item">
+              <FiTrendingUp />
+              <span>Review allocations periodically based on workforce planning.</span>
+            </div>
+            <div className="admin-leave-note-item">
+              <FiCalendar />
+              <span>These settings impact leave balances across all employees.</span>
+            </div>
+          </div>
+          <div className="inline-actions admin-leave-actions-row">
+            <button className="btn btn-primary" onClick={() => setShowPolicyModal(true)} disabled={loading}>Update Policy</button>
           </div>
         </div>
       </div>

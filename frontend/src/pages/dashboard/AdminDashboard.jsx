@@ -4,15 +4,13 @@ import DashboardStatCard from '../../components/dashboard/DashboardStatCard'
 import ChartCard from '../../components/dashboard/ChartCard'
 import DashboardActivityPanel from '../../components/dashboard/DashboardActivityPanel'
 import DataTable from '../../components/dashboard/DataTable'
-import { useNavigate } from 'react-router-dom'
-import { FiUsers, FiDollarSign, FiTrendingUp, FiAlertTriangle, FiMail } from 'react-icons/fi'
+import { FiUsers, FiDollarSign, FiTrendingUp, FiAlertTriangle } from 'react-icons/fi'
 import { getPayrollReport, getPerformanceData } from '../../services/adminService'
-import { sendEmail, makeRoleBroadcastTemplate } from '../../services/emailService'
 import { useApp } from '../../hooks/useApp'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
+import '../../styles/admin-dashboard-enhanced.css'
 
 function AdminDashboard() {
-  const navigate = useNavigate()
   const { employees, dashboard } = useApp()
   const [payrollData, setPayrollData] = useState([])
   const [performanceData, setPerformanceData] = useState([])
@@ -75,59 +73,66 @@ function AdminDashboard() {
     { key: 'status', label: 'Status', sortable: true }
   ]
 
-  const onBroadcast = async () => {
-    const template = makeRoleBroadcastTemplate('ADMIN')
-    await sendEmail(template)
-  }
-
   return (
     <DashboardLayout selectedPlan="all-in-one">
-      <div className="dash-page-header">
-        <div>
-          <h1 className="dash-page-title">Admin Command Center</h1>
-          <p className="dash-page-subtitle">Enterprise-wide operations, cost, compliance, and workforce oversight</p>
+      <div className="admin-dashboard-wrapper">
+        <div className="dash-page-header admin-header-enhanced">
+          <div className="admin-header-content">
+            <h1 className="dash-page-title admin-title-glow">Admin Command Center</h1>
+            <p className="dash-page-subtitle">Enterprise-wide operations, cost, compliance, and workforce oversight</p>
+          </div>
         </div>
-        <div className="dash-page-actions">
-          <button className="dash-btn dash-btn-primary" onClick={onBroadcast}>
-            <FiMail /> Email Organization
-          </button>
+
+        <div className="dash-grid dash-grid-4 admin-stats-enhanced">
+          <div className="stat-card-wrapper stat-card-animate-1">
+            <DashboardStatCard title="Total Employees" value={employees.length} change={7.1} icon={FiUsers} color="primary" />
+          </div>
+          <div className="stat-card-wrapper stat-card-animate-2">
+            <DashboardStatCard title="Total Payroll" value={`$${(payrollCost / 1000).toFixed(1)}K`} change={2.4} icon={FiDollarSign} color="orange" />
+          </div>
+          <div className="stat-card-wrapper stat-card-animate-3">
+            <DashboardStatCard title="Productivity" value={`${productivity}%`} change={4.3} icon={FiTrendingUp} color="green" />
+          </div>
+          <div className="stat-card-wrapper stat-card-animate-4">
+            <DashboardStatCard title="Risk Alerts" value={3} change={-12.0} icon={FiAlertTriangle} color="red" />
+          </div>
         </div>
-      </div>
 
-      <div className="dash-grid dash-grid-4">
-        <DashboardStatCard title="Total Employees" value={employees.length} change={7.1} icon={FiUsers} color="primary" />
-        <DashboardStatCard title="Total Payroll" value={`$${(payrollCost / 1000).toFixed(1)}K`} change={2.4} icon={FiDollarSign} color="orange" />
-        <DashboardStatCard title="Productivity" value={`${productivity}%`} change={4.3} icon={FiTrendingUp} color="green" />
-        <DashboardStatCard title="Risk Alerts" value={3} change={-12.0} icon={FiAlertTriangle} color="red" />
-      </div>
-
-      <div className="dash-grid dash-grid-2">
-        <ChartCard title="Enterprise Performance Trend" subtitle="Cross-functional productivity trajectory">
-          <ResponsiveContainer width="100%" height={300}>
-            <LineChart data={performanceData}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-              <XAxis dataKey="month" stroke="#64748b" />
-              <YAxis stroke="#64748b" />
-              <Tooltip />
-              <Legend />
-              <Line type="monotone" dataKey="productivity" stroke="#7c3aed" strokeWidth={2} />
-              <Line type="monotone" dataKey="efficiency" stroke="#06b6d4" strokeWidth={2} />
-            </LineChart>
-          </ResponsiveContainer>
-        </ChartCard>
-        <DashboardActivityPanel limit={6} />
-      </div>
-
-      <div className="dash-card">
-        <div className="dash-card-header">
-          <h3 className="dash-card-title">Payroll Governance Table</h3>
+        <div className="dash-grid dash-grid-2 admin-charts-section">
+          <div className="chart-card-wrapper chart-card-fade-in">
+            <ChartCard title="Enterprise Performance Trend" subtitle="Cross-functional productivity trajectory">
+              <ResponsiveContainer width="100%" height={300}>
+                <LineChart data={performanceData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                  <XAxis dataKey="month" stroke="#64748b" />
+                  <YAxis stroke="#64748b" />
+                  <Tooltip />
+                  <Legend />
+                  <Line type="monotone" dataKey="productivity" stroke="#7c3aed" strokeWidth={2} dot={{ r: 4 }} />
+                  <Line type="monotone" dataKey="efficiency" stroke="#06b6d4" strokeWidth={2} dot={{ r: 4 }} />
+                </LineChart>
+              </ResponsiveContainer>
+            </ChartCard>
+          </div>
+          <div className="activity-panel-wrapper activity-panel-fade-in">
+            <DashboardActivityPanel limit={6} />
+          </div>
         </div>
-        <DataTable columns={payrollColumns} data={payrollData} searchable pageSize={6} />
-      </div>
 
-      <div className="dash-card">
-        <h3 className="dash-card-title">Executive Notes</h3>
-        <p className="dash-text-muted">Industry pattern: weekly executive review combines staffing, payroll variance, overtime risk, and unresolved workflow blockers in one board-level snapshot.</p>
+        <div className="dash-card admin-payroll-card payroll-card-enhanced">
+          <div className="dash-card-header admin-card-header-enhanced">
+            <h3 className="dash-card-title">Payroll Governance Table</h3>
+            <span className="payroll-badge">Live Data</span>
+          </div>
+          <DataTable columns={payrollColumns} data={payrollData} searchable pageSize={6} />
+        </div>
+
+        <div className="dash-card admin-notes-card notes-card-enhanced">
+          <h3 className="dash-card-title">Executive Notes</h3>
+          <div className="notes-content">
+            <p className="dash-text-muted">Industry pattern: weekly executive review combines staffing, payroll variance, overtime risk, and unresolved workflow blockers in one board-level snapshot.</p>
+          </div>
+        </div>
       </div>
     </DashboardLayout>
   )

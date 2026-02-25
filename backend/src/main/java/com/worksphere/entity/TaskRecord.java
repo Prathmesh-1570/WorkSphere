@@ -24,8 +24,10 @@ public class TaskRecord {
     private String title;
     private String details;
     private String status;
+    private String priority;
     private String deadline;
     private String comments;
     private String uploadUrl;
     private String attachmentName;
+    private String lastUpdatedAt;
 }

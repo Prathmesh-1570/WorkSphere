@@ -1,0 +1,93 @@
+.employee-leave-header {
+  background: var(--dash-surface);
+  border: 1px solid var(--dash-border);
+  border-radius: var(--dash-radius);
+  padding: 1.1rem 1.25rem;
+  margin-bottom: 1rem;
+  box-shadow: var(--dash-shadow);
+}
+
+.employee-leave-feedback,
+.employee-leave-balance-card,
+.employee-leave-form-card,
+.employee-leave-history-card {
+  margin-bottom: 1rem;
+}
+
+.employee-leave-balance-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.75rem;
+}
+
+.employee-leave-mini-card {
+  border: 1px solid var(--dash-border);
+  border-radius: var(--dash-radius-sm);
+  padding: 0.85rem;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--dash-primary) 7%, var(--dash-surface) 93%),
+    color-mix(in srgb, var(--dash-secondary) 6%, var(--dash-surface) 94%)
+  );
+  box-shadow: var(--dash-shadow);
+}
+
+.employee-leave-mini-title {
+  margin: 0 0 0.4rem 0;
+  color: var(--dash-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.employee-leave-mini-value {
+  margin: 0;
+  color: var(--dash-text-primary);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.employee-leave-mini-label {
+  display: inline-block;
+  margin-top: 0.3rem;
+  color: var(--dash-text-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.employee-leave-form-grid {
+  margin-bottom: 0.5rem;
+}
+
+.employee-leave-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  color: var(--dash-text-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.employee-leave-form-actions {
+  margin-top: 1rem;
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.employee-leave-history-card {
+  margin-bottom: 0;
+}
+
+@media (max-width: 768px) {
+  .employee-leave-header {
+    padding: 1rem;
+  }
+
+  .employee-leave-form-actions .dash-btn {
+    flex: 1;
+    justify-content: center;
+  }
+}

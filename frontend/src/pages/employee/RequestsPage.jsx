@@ -3,6 +3,7 @@ import DashboardLayout from '../../components/dashboard/DashboardLayout'
 import DataTable from '../../components/dashboard/DataTable'
 import Badge from '../../components/common/Badge'
 import { cancelEmployeeRequest, createEmployeeRequest, getEmployeeRequests } from '../../services/employeeRequestService'
+import '../../styles/employee-requests-page.css'
 
 function RequestsPage() {
   const [type, setType] = useState('Leave request')
@@ -12,6 +13,7 @@ function RequestsPage() {
   const [requests, setRequests] = useState([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
   const [uploading, setUploading] = useState(false)
 
   const loadRequests = async () => {
@@ -32,6 +34,7 @@ function RequestsPage() {
 
   const onSubmit = async () => {
     setError('')
+    setSuccess('')
     const resolvedType = type === 'Other' ? customType.trim() : type
     if (!resolvedType || !details.trim()) {
       setError('Request type and details are required.')
@@ -52,6 +55,8 @@ function RequestsPage() {
       setDetails('')
       setCustomType('')
       setAttachment({ name: '', url: '' })
+      setSuccess('Request submitted successfully.')
+      setTimeout(() => setSuccess(''), 3000)
     } catch (submitError) {
       setError(submitError?.response?.data?.message || 'Unable to submit request.')
     } finally {
@@ -62,8 +67,12 @@ function RequestsPage() {
   const onCancel = async (id) => {
     try {
       setLoading(true)
+      setError('')
+      setSuccess('')
       await cancelEmployeeRequest(id)
       setRequests((prev) => prev.filter((item) => item.id !== id))
+      setSuccess('Request cancelled successfully.')
+      setTimeout(() => setSuccess(''), 3000)
     } catch (cancelError) {
       setError(cancelError?.response?.data?.message || 'Unable to cancel request.')
     } finally {
@@ -151,6 +160,14 @@ function RequestsPage() {
     }))
   }, [requests])
 
+  const summary = useMemo(() => {
+    const total = requests.length
+    const pending = requests.filter((item) => String(item.status || '').toLowerCase() === 'pending').length
+    const active = requests.filter((item) => ['assigned', 'forwarded', 'approved'].includes(String(item.status || '').toLowerCase())).length
+    const completed = requests.filter((item) => String(item.status || '').toLowerCase() === 'completed').length
+    return { total, pending, active, completed }
+  }, [requests])
+
   const columns = [
     { key: 'type', label: 'Request Type', sortable: true },
     {
@@ -213,7 +230,7 @@ function RequestsPage() {
 
         return (
           <button
-            className="dash-btn dash-btn-secondary"
+            className="dash-btn dash-btn-secondary dash-btn-sm"
             disabled={!isPending}
             onClick={() => onCancel(row.id)}
           >
@@ -226,11 +243,40 @@ function RequestsPage() {
 
   return (
     <DashboardLayout selectedPlan="all-in-one">
-      <div className="dash-page-header"><h1 className="dash-page-title">Requests Module</h1></div>
-      <div className="dash-card">
-        <h3 className="dash-card-title">Submit Request</h3>
-        <div className="dash-grid dash-grid-2">
-          <label>
+      <div className="dash-page-header employee-requests-header">
+        <div>
+          <h1 className="dash-page-title">Requests Module</h1>
+          <p className="dash-page-subtitle">Modern workspace to submit, monitor, and manage all your requests quickly.</p>
+        </div>
+      </div>
+
+      <div className="dash-card employee-requests-summary-card">
+        <div className="employee-requests-summary-chips">
+          <span className="employee-requests-chip">Total: {summary.total}</span>
+          <span className="employee-requests-chip is-pending">Pending: {summary.pending}</span>
+          <span className="employee-requests-chip is-active">Active: {summary.active}</span>
+          <span className="employee-requests-chip is-completed">Completed: {summary.completed}</span>
+        </div>
+      </div>
+
+      {error ? (
+        <div className="dash-card dash-feedback-card dash-feedback-error employee-requests-feedback">
+          <p>{error}</p>
+        </div>
+      ) : null}
+
+      {success ? (
+        <div className="dash-card dash-feedback-card manager-dashboard-success employee-requests-feedback">
+          <p>{success}</p>
+        </div>
+      ) : null}
+
+      <div className="dash-card employee-requests-form-card">
+        <div className="dash-card-header">
+          <h3 className="dash-card-title">Submit Request</h3>
+        </div>
+        <div className="dash-grid dash-grid-2 employee-requests-form-grid">
+          <label className="employee-requests-field">
             Request Type
             <select className="dash-filter-select" value={type} onChange={(event) => setType(event.target.value)}>
               {requestTypes.map((item) => (
@@ -238,31 +284,44 @@ function RequestsPage() {
               ))}
             </select>
           </label>
-          <label>
+          <label className="employee-requests-field">
             Attachment
             <input type="file" className="dash-filter-input" onChange={handleAttachmentChange} />
           </label>
           {type === 'Other' ? (
-            <label style={{ gridColumn: '1 / -1' }}>
+            <label className="employee-requests-field employee-requests-full-width">
               Custom Issue
               <input className="dash-filter-input" value={customType} onChange={(event) => setCustomType(event.target.value)} placeholder="Describe your issue type" />
             </label>
           ) : null}
-          <label style={{ gridColumn: '1 / -1' }}>Details<textarea className="dash-filter-input" value={details} onChange={(event) => setDetails(event.target.value)} rows={4} /></label>
+          <label className="employee-requests-field employee-requests-full-width">Details<textarea className="dash-filter-input" value={details} onChange={(event) => setDetails(event.target.value)} rows={4} /></label>
         </div>
-        {error ? <p className="dash-text-muted" style={{ color: '#ef4444' }}>{error}</p> : null}
+        {attachment.name ? <p className="dash-text-muted">Attached: {attachment.name}</p> : null}
         {uploading ? <p className="dash-text-muted">Uploading attachment...</p> : null}
-        <div style={{ marginTop: '1rem', display: 'flex', gap: '0.75rem' }}>
+        <div className="employee-requests-actions">
           <button className="dash-btn dash-btn-primary" onClick={onSubmit} disabled={loading || uploading}>
             {loading ? 'Submitting...' : 'Submit Request'}
           </button>
-          <button className="dash-btn dash-btn-secondary" onClick={() => setDetails('')} disabled={loading}>
+          <button
+            className="dash-btn dash-btn-secondary"
+            onClick={() => {
+              setType('Leave request')
+              setCustomType('')
+              setDetails('')
+              setAttachment({ name: '', url: '' })
+              setError('')
+            }}
+            disabled={loading}
+          >
             Clear Form
           </button>
         </div>
       </div>
-      <div className="dash-card">
-        <h3 className="dash-card-title">Track Request Status</h3>
+
+      <div className="dash-card employee-requests-table-card">
+        <div className="dash-card-header">
+          <h3 className="dash-card-title">Track Request Status</h3>
+        </div>
         <DataTable columns={columns} data={rows} searchable={false} pageSize={8} />
       </div>
     </DashboardLayout>

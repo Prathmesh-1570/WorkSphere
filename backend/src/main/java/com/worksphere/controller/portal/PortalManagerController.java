@@ -7,11 +7,13 @@ import com.worksphere.entity.ManagerRecord;
 import com.worksphere.entity.MessageRecord;
 import com.worksphere.entity.PortalNotification;
 import com.worksphere.entity.PortalRequest;
+import com.worksphere.entity.PayrollRecord;
 import com.worksphere.entity.Role;
 import com.worksphere.entity.User;
 import com.worksphere.entity.TaskRecord;
 import com.worksphere.model.*;
 import com.worksphere.repository.*;
+import com.worksphere.service.PayrollComputationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +24,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.DayOfWeek;
+import java.time.YearMonth;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -37,6 +41,7 @@ public class PortalManagerController {
     private final TaskRepository taskRepository;
     private final PerformanceRepository performanceRepository;
     private final PayrollRepository payrollRepository;
+    private final PayrollRecordRepository payrollRecordRepository;
     private final DocumentRepository documentRepository;
     private final DepartmentRepository departmentRepository;
     private final ManagerRecordRepository managerRecordRepository;
@@ -49,25 +54,20 @@ public class PortalManagerController {
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
     private final TaskRecordRepository taskRecordRepository;
+    private final PayrollComputationService payrollComputationService;
 
     // ============= TEAM MANAGEMENT =============
     
     @GetMapping("/team")
     public ResponseEntity<List<Map<String, Object>>> getTeamMembers(Authentication authentication) {
         String managerId = getUserIdFromAuth(authentication);
-        User managerUser = userRepository.findById(managerId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not found"));
-
-        // Find departments managed by this manager (by user id, manager record id, or manager email)
-        List<String> managedDeptIds = resolveManagedDepartmentIds(managerUser);
-
-        if (managedDeptIds.isEmpty()) {
+        List<String> teamMemberIds = getTeamMemberIds(managerId);
+        if (teamMemberIds.isEmpty()) {
             return ResponseEntity.ok(List.of());
         }
 
-        // Get all users in managed departments
         List<User> teamMembers = userRepository.findAll().stream()
-                .filter(user -> managedDeptIds.contains(user.getDepartmentId()))
+            .filter(user -> teamMemberIds.contains(user.getId()))
                 .collect(Collectors.toList());
         
         // Enrich with attendance data
@@ -348,60 +348,96 @@ public class PortalManagerController {
             return ResponseEntity.ok(List.of());
         }
         
-        List<Task> tasks = teamMemberIds.stream()
-                .flatMap(userId -> taskRepository.findByUserId(userId).stream())
+        // Fetch tasks from new TaskRecord system instead of old Task system
+        List<TaskRecord> tasks = teamMemberIds.stream()
+                .flatMap(employeeId -> taskRecordRepository.findByEmployeeIdOrderByDeadlineAsc(employeeId).stream())
                 .collect(Collectors.toList());
         
         List<Map<String, Object>> result = new ArrayList<>();
-        for (Task task : tasks) {
-            result.add(enrichTaskWithUser(task));
+        for (TaskRecord task : tasks) {
+            result.add(enrichTaskRecordWithUser(task));
         }
         
         return ResponseEntity.ok(result);
     }
 
     @PostMapping("/tasks/assign")
-    public ResponseEntity<Task> assignTask(
+    public ResponseEntity<Map<String, Object>> assignTask(
             Authentication authentication,
+            @RequestHeader(value = "X-Company-Id", required = false) String companyId,
             @RequestBody Map<String, Object> request) {
         
         String managerId = getUserIdFromAuth(authentication);
-        validateTeamAccess(managerId, (String) request.get("userId"));
+        String employeeId = (String) request.get("userId");
+        validateTeamAccess(managerId, employeeId);
         
-        Task task = new Task();
-        task.setTitle((String) request.get("title"));
-        task.setDescription((String) request.get("description"));
-        task.setUserId((String) request.get("userId"));
-        task.setAssignedBy(managerId);
-        task.setDeadline(LocalDate.parse((String) request.get("deadline")));
-        task.setStatus((String) request.getOrDefault("status", "Pending"));
-        task.setPriority((String) request.getOrDefault("priority", "Medium"));
+        // Get company ID from manager or use header
+        if (companyId == null || companyId.isBlank()) {
+            companyId = managerRecordRepository.findById(managerId)
+                .map(ManagerRecord::getCompanyId)
+                .orElse("default-company");
+        }
         
-        Task saved = taskRepository.save(task);
-        createNotification(task.getUserId(), "TASK_ASSIGNED", "A new task has been assigned to you.");
-        return ResponseEntity.status(HttpStatus.CREATED).body(saved);
+        // Create TaskRecord (new system) instead of Task (old system)
+        TaskRecord task = TaskRecord.builder()
+            .companyId(companyId)
+            .employeeId(employeeId)
+            .title((String) request.get("title"))
+            .details((String) request.get("description"))
+            .deadline((String) request.get("deadline"))
+            .status((String) request.getOrDefault("status", "Pending"))
+            .priority((String) request.getOrDefault("priority", "Medium"))
+            .lastUpdatedAt(java.time.LocalDateTime.now().toString())
+            .build();
+        
+        TaskRecord saved = taskRecordRepository.save(task);
+        
+        // Create notification for employee
+        PortalNotification notification = PortalNotification.builder()
+            .employeeId(employeeId)
+            .type("TASK_ASSIGNED")
+            .message("A new task '" + task.getTitle() + "' has been assigned to you.")
+            .createdAt(LocalDateTime.now().toString())
+            .read(Boolean.FALSE)
+            .build();
+        portalNotificationRepository.save(notification);
+        
+        // Return task data
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("id", saved.getId());
+        response.put("title", saved.getTitle());
+        response.put("details", saved.getDetails());
+        response.put("employeeId", saved.getEmployeeId());
+        response.put("deadline", saved.getDeadline());
+        response.put("status", saved.getStatus());
+        response.put("priority", saved.getPriority());
+        response.put("lastUpdatedAt", saved.getLastUpdatedAt());
+        
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @PutMapping("/tasks/{taskId}")
-    public ResponseEntity<Task> updateTask(
+    public ResponseEntity<Map<String, Object>> updateTask(
             Authentication authentication,
             @PathVariable String taskId,
             @RequestBody Map<String, Object> updates) {
         
         String managerId = getUserIdFromAuth(authentication);
-        Task task = taskRepository.findById(taskId)
+        TaskRecord task = taskRecordRepository.findById(taskId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Task not found"));
         
-        validateTeamAccess(managerId, task.getUserId());
+        validateTeamAccess(managerId, task.getEmployeeId());
         
         if (updates.containsKey("title")) task.setTitle((String) updates.get("title"));
-        if (updates.containsKey("description")) task.setDescription((String) updates.get("description"));
+        if (updates.containsKey("description")) task.setDetails((String) updates.get("description"));
+        if (updates.containsKey("details")) task.setDetails((String) updates.get("details"));
         if (updates.containsKey("status")) task.setStatus((String) updates.get("status"));
         if (updates.containsKey("priority")) task.setPriority((String) updates.get("priority"));
-        if (updates.containsKey("deadline")) task.setDeadline(LocalDate.parse((String) updates.get("deadline")));
+        if (updates.containsKey("deadline")) task.setDeadline((String) updates.get("deadline"));
+        task.setLastUpdatedAt(java.time.LocalDateTime.now().toString());
         
-        Task saved = taskRepository.save(task);
-        return ResponseEntity.ok(saved);
+        TaskRecord saved = taskRecordRepository.save(task);
+        return ResponseEntity.ok(enrichTaskRecordWithUser(saved));
     }
 
     // ============= PERFORMANCE MANAGEMENT =============
@@ -920,20 +956,42 @@ public class PortalManagerController {
         if (teamMemberIds.isEmpty()) {
             return ResponseEntity.ok(List.of());
         }
-        
-        List<Payroll> payrolls;
-        if (month != null) {
-            payrolls = payrollRepository.findByUserIdInAndMonth(teamMemberIds, month);
-        } else {
-            payrolls = teamMemberIds.stream()
-                    .flatMap(userId -> payrollRepository.findByUserId(userId).stream())
-                    .collect(Collectors.toList());
+
+        String monthKey = payrollComputationService.normalizeMonth(month);
+        if (monthKey == null) {
+            monthKey = YearMonth.now().toString();
         }
-        
+        final String resolvedMonthKey = monthKey;
+
+        Map<String, Payroll> legacyByUser = payrollRepository.findByUserIdInAndMonth(teamMemberIds, resolvedMonthKey).stream()
+                .filter(payroll -> payroll.getUserId() != null && !payroll.getUserId().isBlank())
+                .collect(Collectors.toMap(Payroll::getUserId, payroll -> payroll, (left, right) -> left));
+
+        Map<String, PayrollRecord> recordByUser = payrollRecordRepository.findByEmployeeIdInOrderByMonthDesc(teamMemberIds).stream()
+            .filter(item -> resolvedMonthKey.equals(payrollComputationService.normalizeMonth(item.getMonth())))
+                .filter(item -> item.getEmployeeId() != null && !item.getEmployeeId().isBlank())
+                .collect(Collectors.toMap(PayrollRecord::getEmployeeId, item -> item, (left, right) -> left));
+
         List<Map<String, Object>> result = new ArrayList<>();
-        for (Payroll payroll : payrolls) {
-            result.add(enrichPayrollWithUser(payroll));
+        for (String userId : teamMemberIds) {
+            Payroll payroll = legacyByUser.get(userId);
+            PayrollRecord payrollRecord = recordByUser.get(userId);
+
+            double baseGross = payroll != null && payroll.getGrossSalary() != null && payroll.getGrossSalary() > 0
+                    ? payroll.getGrossSalary()
+                    : (payrollRecord != null && payrollRecord.getGrossSalary() != null && payrollRecord.getGrossSalary() > 0
+                    ? payrollRecord.getGrossSalary()
+                    : resolveTeamBaseGross(userId));
+
+            PayrollComputationService.MonthlyPayrollSnapshot snapshot =
+                    payrollComputationService.calculateSnapshot(userId, resolvedMonthKey, baseGross);
+
+                result.add(buildManagerPayrollRow(userId, resolvedMonthKey, payroll, payrollRecord, snapshot));
         }
+
+        result.sort(Comparator
+                .comparing((Map<String, Object> row) -> String.valueOf(row.getOrDefault("month", "")), Comparator.reverseOrder())
+                .thenComparing(row -> String.valueOf(row.getOrDefault("employeeName", ""))));
         
         return ResponseEntity.ok(result);
     }
@@ -976,6 +1034,60 @@ public class PortalManagerController {
         double avgScore = recentPerf.isEmpty() ? 0 : 
                 recentPerf.stream().mapToInt(Performance::getScore).average().orElse(0);
         stats.put("avgPerformanceScore", Math.round(avgScore));
+
+        String month = YearMonth.now().toString();
+        Map<String, Double> monthlyNetByUser = new HashMap<>();
+
+        List<Payroll> modelPayrolls = payrollRepository.findByUserIdInAndMonth(teamMemberIds, month);
+        for (Payroll payroll : modelPayrolls) {
+            if (payroll.getUserId() == null || payroll.getUserId().isBlank()) {
+                continue;
+            }
+            monthlyNetByUser.merge(payroll.getUserId(), payroll.getNetSalary() == null ? 0.0 : payroll.getNetSalary(), Math::max);
+        }
+
+        List<PayrollRecord> recordPayrolls = payrollRecordRepository.findByEmployeeIdInOrderByMonthDesc(teamMemberIds).stream()
+                .filter(item -> month.equals(normalizeMonth(item.getMonth())))
+                .toList();
+        for (PayrollRecord payrollRecord : recordPayrolls) {
+            if (payrollRecord.getEmployeeId() == null || payrollRecord.getEmployeeId().isBlank()) {
+                continue;
+            }
+            monthlyNetByUser.merge(payrollRecord.getEmployeeId(), payrollRecord.getNetSalary() == null ? 0.0 : payrollRecord.getNetSalary(), Math::max);
+        }
+
+        double teamPayrollThisMonth = 0.0;
+        int payrollPendingCount = 0;
+        double teamAttendanceDays = 0.0;
+        double teamApprovedLeaveDays = 0.0;
+        double teamLeaveDeductions = 0.0;
+
+        for (String userId : teamMemberIds) {
+            PayrollComputationService.MonthlyPayrollSnapshot snapshot =
+                    payrollComputationService.calculateSnapshot(userId, month, resolveTeamBaseGross(userId));
+
+            teamAttendanceDays += snapshot.getPresentDays();
+            teamApprovedLeaveDays += snapshot.getApprovedLeaveDays();
+            teamLeaveDeductions += snapshot.getLeaveDeduction();
+
+            Double savedNet = monthlyNetByUser.get(userId);
+            if (savedNet != null && savedNet > 0) {
+                teamPayrollThisMonth += savedNet;
+                continue;
+            }
+            payrollPendingCount++;
+            teamPayrollThisMonth += snapshot.getNetSalary();
+        }
+
+        stats.put("teamPayrollThisMonth", roundCurrency(teamPayrollThisMonth));
+        stats.put("payrollPendingCount", payrollPendingCount);
+        stats.put("payrollMonth", month);
+        stats.put("teamAttendanceDays", roundCurrency(teamAttendanceDays));
+        stats.put("teamApprovedLeaveDays", roundCurrency(teamApprovedLeaveDays));
+        stats.put("teamLeaveDeductions", roundCurrency(teamLeaveDeductions));
+        stats.put("payrollRunStatus", payrollComputationService.isMonthClosed(YearMonth.parse(month))
+                ? (payrollPendingCount == 0 ? "Completed" : "Pending Finalization")
+                : "Projected");
         
         return ResponseEntity.ok(stats);
     }
@@ -1017,16 +1129,71 @@ public class PortalManagerController {
     private List<String> getTeamMemberIds(String managerId) {
         User managerUser = userRepository.findById(managerId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "User not found"));
-        List<String> managedDeptIds = resolveManagedDepartmentIds(managerUser);
+        Set<String> teamMemberIds = new LinkedHashSet<>();
 
-        if (managedDeptIds.isEmpty()) {
-            return List.of();
+        Set<String> managerIdentifiers = resolveManagerIdentifiers(managerUser);
+
+        List<String> managedDeptIds = resolveManagedDepartmentIds(managerUser);
+        if (!managedDeptIds.isEmpty()) {
+            userRepository.findAll().stream()
+                    .filter(user -> managedDeptIds.contains(user.getDepartmentId()))
+                    .map(User::getId)
+                    .forEach(teamMemberIds::add);
+        }
+
+        managerIdentifiers.stream()
+                .map(employeeRecordRepository::findByManagerIdOrderByNameAsc)
+                .forEach(records -> records.stream()
+                        .map(this::resolveEmployeeUserId)
+                        .filter(Objects::nonNull)
+                        .forEach(teamMemberIds::add));
+
+        managerRecordRepository.findByManagerId(managerUser.getId())
+                .ifPresent(record -> {
+                    if (record.getTeamMemberIds() != null) {
+                        teamMemberIds.addAll(record.getTeamMemberIds());
+                    }
+                });
+
+        if (managerUser.getEmail() != null && !managerUser.getEmail().isBlank()) {
+            managerRecordRepository.findByEmailIgnoreCase(managerUser.getEmail())
+                    .ifPresent(record -> {
+                        if (record.getTeamMemberIds() != null) {
+                            teamMemberIds.addAll(record.getTeamMemberIds());
+                        }
+                    });
         }
 
         return userRepository.findAll().stream()
-                .filter(user -> managedDeptIds.contains(user.getDepartmentId()))
+                .filter(user -> teamMemberIds.contains(user.getId()))
+                .filter(user -> !managerId.equals(user.getId()))
+                .filter(user -> "EMPLOYEE".equalsIgnoreCase(toSafeString(user.getRoleId())))
                 .map(User::getId)
                 .collect(Collectors.toList());
+    }
+
+    private Set<String> resolveManagerIdentifiers(User managerUser) {
+        Set<String> identifiers = new LinkedHashSet<>();
+        addIdentifier(identifiers, managerUser.getId());
+        addIdentifier(identifiers, managerUser.getEmail());
+
+        managerRecordRepository.findByManagerId(managerUser.getId())
+                .ifPresent(record -> {
+                    addIdentifier(identifiers, record.getId());
+                    addIdentifier(identifiers, record.getManagerId());
+                    addIdentifier(identifiers, record.getEmail());
+                });
+
+        if (managerUser.getEmail() != null && !managerUser.getEmail().isBlank()) {
+            managerRecordRepository.findByEmailIgnoreCase(managerUser.getEmail())
+                    .ifPresent(record -> {
+                        addIdentifier(identifiers, record.getId());
+                        addIdentifier(identifiers, record.getManagerId());
+                        addIdentifier(identifiers, record.getEmail());
+                    });
+        }
+
+        return identifiers;
     }
 
     private List<String> resolveManagedDepartmentIds(User managerUser) {
@@ -1095,6 +1262,21 @@ public class PortalManagerController {
         }
 
         return Optional.empty();
+    }
+
+    private String resolveEmployeeUserId(EmployeeRecord employeeRecord) {
+        if (employeeRecord == null) {
+            return null;
+        }
+        if (employeeRecord.getEmployeeId() != null && !employeeRecord.getEmployeeId().isBlank()) {
+            return employeeRecord.getEmployeeId();
+        }
+        if (employeeRecord.getEmail() != null && !employeeRecord.getEmail().isBlank()) {
+            return userRepository.findByEmail(normalizeEmail(employeeRecord.getEmail()))
+                    .map(User::getId)
+                    .orElse(null);
+        }
+        return null;
     }
 
     private String toSafeString(Object value) {
@@ -1220,6 +1402,26 @@ public class PortalManagerController {
         return data;
     }
 
+    private Map<String, Object> enrichTaskRecordWithUser(TaskRecord task) {
+        Map<String, Object> data = new LinkedHashMap<>();
+        data.put("id", task.getId());
+        data.put("title", task.getTitle());
+        data.put("details", task.getDetails());
+        data.put("description", task.getDetails());
+        data.put("employeeId", task.getEmployeeId());
+        data.put("userId", task.getEmployeeId());
+        data.put("deadline", task.getDeadline());
+        data.put("status", task.getStatus());
+        data.put("priority", task.getPriority());
+        data.put("lastUpdatedAt", task.getLastUpdatedAt());
+        
+        userRepository.findById(task.getEmployeeId()).ifPresent(user -> {
+            data.put("employeeName", user.getName());
+        });
+        
+        return data;
+    }
+
     private Map<String, Object> enrichPerformanceWithUser(Performance perf) {
         Map<String, Object> data = new HashMap<>();
         data.put("id", perf.getId());
@@ -1256,6 +1458,56 @@ public class PortalManagerController {
         
         return data;
     }
+
+        private Map<String, Object> buildManagerPayrollRow(
+            String userId,
+            String month,
+            Payroll payroll,
+            PayrollRecord payrollRecord,
+            PayrollComputationService.MonthlyPayrollSnapshot snapshot
+        ) {
+        Map<String, Object> row = new HashMap<>();
+        row.put("id", payroll != null ? payroll.getId() : (payrollRecord != null ? payrollRecord.getId() : "calculated-" + userId + "-" + month));
+        row.put("userId", userId);
+        row.put("month", month);
+        row.put("grossSalary", payroll != null
+            ? roundCurrency(payroll.getGrossSalary() == null ? snapshot.getGrossSalary() : payroll.getGrossSalary())
+            : (payrollRecord != null
+            ? roundCurrency(payrollRecord.getGrossSalary() == null ? snapshot.getGrossSalary() : payrollRecord.getGrossSalary())
+            : snapshot.getGrossSalary()));
+        row.put("netSalary", payroll != null
+            ? roundCurrency(payroll.getNetSalary() == null ? snapshot.getNetSalary() : payroll.getNetSalary())
+            : (payrollRecord != null
+            ? roundCurrency(payrollRecord.getNetSalary() == null ? snapshot.getNetSalary() : payrollRecord.getNetSalary())
+            : snapshot.getNetSalary()));
+        row.put("taxDeductions", payroll != null
+            ? roundCurrency(payroll.getTaxDeductions() == null ? snapshot.getTaxDeductions() : payroll.getTaxDeductions())
+            : (payrollRecord != null
+            ? roundCurrency(payrollRecord.getTax() == null ? snapshot.getTaxDeductions() : payrollRecord.getTax())
+            : snapshot.getTaxDeductions()));
+
+        double bonusValue = 0.0;
+        if (payroll != null) {
+            bonusValue = (payroll.getBonuses() == null ? 0.0 : payroll.getBonuses()) +
+                (payroll.getIncentives() == null ? 0.0 : payroll.getIncentives());
+        } else if (payrollRecord != null) {
+            bonusValue = (payrollRecord.getBonus() == null ? 0.0 : payrollRecord.getBonus()) +
+                (payrollRecord.getReimbursement() == null ? 0.0 : payrollRecord.getReimbursement());
+        }
+        row.put("bonuses", roundCurrency(bonusValue));
+        row.put("attendanceDays", snapshot.getPresentDays());
+        row.put("approvedLeaveDays", snapshot.getApprovedLeaveDays());
+        row.put("absentDays", snapshot.getAbsentDays());
+        row.put("workingDays", snapshot.getWorkingDays());
+        row.put("leaveDeduction", snapshot.getLeaveDeduction());
+        row.put("status", payroll != null
+            ? (payroll.getStatus() == null ? snapshot.getStatus() : payroll.getStatus())
+            : (payrollRecord != null ? "Processed" : snapshot.getStatus()));
+        row.put("source", payroll != null ? "LEGACY" : (payrollRecord != null ? "RECORD" : "AUTO"));
+
+        userRepository.findById(userId).ifPresent(user -> row.put("employeeName", user.getName()));
+        return row;
+        }
 
     private ResponseEntity<Map<String, String>> updateManagerRequest(
             Authentication authentication,
@@ -1300,6 +1552,46 @@ public class PortalManagerController {
         if (normalized.equalsIgnoreCase("forwarded")) return "Forwarded";
         if (normalized.equalsIgnoreCase("assigned")) return "Assigned";
         return "Pending";
+    }
+
+    private double resolveTeamBaseGross(String userId) {
+        Optional<Double> modelGross = payrollRepository.findByUserIdOrderByMonthDesc(userId).stream()
+                .map(Payroll::getGrossSalary)
+                .filter(Objects::nonNull)
+                .filter(value -> value > 0)
+                .findFirst();
+        if (modelGross.isPresent()) {
+            return modelGross.get();
+        }
+
+        return payrollRecordRepository.findByEmployeeIdOrderByMonthDesc(userId).stream()
+                .map(PayrollRecord::getGrossSalary)
+                .filter(Objects::nonNull)
+                .filter(value -> value > 0)
+                .findFirst()
+                .orElse(3000.0);
+    }
+
+    private String normalizeMonth(String monthRaw) {
+        if (monthRaw == null || monthRaw.isBlank()) {
+            return null;
+        }
+        String value = monthRaw.trim();
+        if (value.matches("\\d{4}-\\d{2}$")) {
+            return value;
+        }
+        if (value.matches("\\d{4}-\\d{2}-\\d{2}$")) {
+            return value.substring(0, 7);
+        }
+        try {
+            return YearMonth.parse(value).toString();
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private double roundCurrency(double value) {
+        return Math.round(value * 100.0) / 100.0;
     }
 
     private String resolveDepartmentName(String departmentIdOrName) {

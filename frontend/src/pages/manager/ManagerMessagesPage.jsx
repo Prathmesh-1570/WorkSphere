@@ -1,227 +1,213 @@
-import { useEffect, useState, useMemo } from 'react'
+import { useEffect, useState } from 'react'
 import DashboardLayout from '../../components/dashboard/DashboardLayout'
 import DataTable from '../../components/dashboard/DataTable'
-import Modal from '../../components/common/Modal'
-import Button from '../../components/common/Button'
-import { getManagerMessages, sendMessage, getTeamMembers } from '../../services/managerService'
+import { FiX, FiPlus, FiTrash2, FiMessageSquare } from 'react-icons/fi'
+import { getManagerMessages, sendManagerMessage, deleteManagerMessage, getManagerRecipients } from '../../services/messageService'
+import '../../styles/messages-page.css'
 
 function ManagerMessagesPage() {
   const [messages, setMessages] = useState([])
-  const [teamMembers, setTeamMembers] = useState([])
+  const [recipients, setRecipients] = useState([])
   const [loading, setLoading] = useState(true)
   const [sending, setSending] = useState(false)
-  const [showSendForm, setShowSendForm] = useState(false)
-  const [draft, setDraft] = useState({ receiver: '', subject: '', message: '' })
   const [error, setError] = useState(null)
   const [success, setSuccess] = useState(null)
+  const [showForm, setShowForm] = useState(false)
+  const [formData, setFormData] = useState({ receiver: '', subject: '', message: '' })
 
   useEffect(() => {
-    loadMessagesAndTeam()
+    loadMessagesAndRecipients()
   }, [])
 
-  const loadMessagesAndTeam = async () => {
+  const loadMessagesAndRecipients = async () => {
     try {
       setLoading(true)
-      const [messagesData, teamData] = await Promise.all([
+      setError(null)
+      const [messagesData, recipientsData] = await Promise.all([
         getManagerMessages(),
-        getTeamMembers()
+        getManagerRecipients()
       ])
       setMessages(Array.isArray(messagesData) ? messagesData : [])
-      setTeamMembers(Array.isArray(teamData) ? teamData : [])
+      setRecipients(Array.isArray(recipientsData) ? recipientsData : [])
     } catch (err) {
       console.error('Failed to load data:', err)
+      setError(err.message)
       setMessages([])
-      setTeamMembers([])
+      setRecipients([])
     } finally {
       setLoading(false)
     }
   }
 
-  // Prepare recipient options: team members + admin
-  const recipientOptions = useMemo(() => {
-    const options = [
-      ...teamMembers.map(member => ({
-        id: member.id || member.userId,
-        name: member.name || 'Unknown',
-        role: 'Team Member'
-      })),
-      { id: 'ADMIN', name: 'Admin', role: 'Administrator' }
-    ]
-    return options
-  }, [teamMembers])
-
-  const selectedRecipient = useMemo(() => {
-    return recipientOptions.find(opt => opt.id === draft.receiver) || null
-  }, [draft.receiver, recipientOptions])
-
-  const totalMessages = messages.length
-  const totalRecipients = recipientOptions.length
-
-  const columns = [
-    { key: 'sender', label: 'From/To', sortable: true, render: (val, row) => row.sender === 'ADMIN' ? 'Admin' : val },
-    { key: 'subject', label: 'Subject', sortable: true },
-    { key: 'message', label: 'Message', sortable: false, render: (val) => val?.length > 100 ? val.substring(0, 100) + '...' : val },
-    { key: 'createdAt', label: 'Time', sortable: true }
-  ]
-
-  const handleSendMessage = async () => {
-    setError(null)
-    if (!draft.receiver || !draft.subject || !draft.message) {
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    if (!formData.receiver || !formData.subject || !formData.message) {
       setError('Please fill in all fields')
       return
     }
+
     try {
+      setError(null)
       setSending(true)
-      await sendMessage({
-        receiverId: draft.receiver,
-        subject: draft.subject,
-        message: draft.message
+      await sendManagerMessage({
+        receiverId: formData.receiver,
+        subject: formData.subject,
+        message: formData.message
       })
-      setSuccess('Message sent successfully')
-      setTimeout(() => setSuccess(null), 3000)
-      await loadMessagesAndTeam()
-      setDraft({ receiver: '', subject: '', message: '' })
-      setShowSendForm(false)
+      setSuccess('Message sent successfully!')
+      setFormData({ receiver: '', subject: '', message: '' })
+      setShowForm(false)
+      await loadMessagesAndRecipients()
     } catch (err) {
-      const errorMessage = err.response?.data?.message || err.message || 'Failed to send message'
-      setError(errorMessage)
+      setError(err.message)
     } finally {
       setSending(false)
     }
   }
 
-  if (loading) {
-    return (
-      <DashboardLayout selectedPlan="all-in-one">
-        <div className="dash-page-header">
-          <h1 className="dash-page-title">Messages</h1>
-        </div>
-        <div className="dash-card">
-          <p>Loading messages...</p>
-        </div>
-      </DashboardLayout>
-    )
+  const handleDelete = async (id) => {
+    if (!window.confirm('Are you sure you want to delete this message?')) return
+
+    try {
+      setError(null)
+      await deleteManagerMessage(id)
+      setSuccess('Message deleted successfully!')
+      await loadMessagesAndRecipients()
+    } catch (err) {
+      setError(err.message)
+    }
   }
+
+  const handleCancel = () => {
+    setShowForm(false)
+    setFormData({ receiver: '', subject: '', message: '' })
+  }
+
+  const columns = [
+    { key: 'receiver', label: 'To', sortable: true },
+    { key: 'subject', label: 'Subject', sortable: true },
+    {
+      key: 'message',
+      label: 'Message',
+      sortable: false,
+      render: (val) => val?.length > 80 ? val.substring(0, 80) + '...' : val
+    },
+    { key: 'sentAt', label: 'Time', sortable: true },
+    {
+      key: 'actions',
+      label: 'Actions',
+      render: (_, message) => (
+        <button 
+          className="btn-icon btn-delete" 
+          onClick={() => handleDelete(message.id)} 
+          title="Delete"
+        >
+          <FiTrash2 size={16} />
+        </button>
+      )
+    }
+  ]
 
   return (
     <DashboardLayout selectedPlan="all-in-one">
-      <div className="dash-page-header">
-        <div>
-          <h1 className="dash-page-title">Messages</h1>
-          <p className="dash-page-subtitle">Communicate with your team members and admin</p>
+      <div className="messages-container">
+        <div className="dash-page-header messages-header">
+          <div>
+            <h1 className="dash-page-title">Messages</h1>
+            <p className="dash-page-subtitle">Communicate with your team members and admin</p>
+          </div>
+          <button 
+            className="dash-btn dash-btn-primary" 
+            onClick={() => setShowForm(!showForm)}
+          >
+            <FiPlus /> Send Message
+          </button>
         </div>
-        <Button 
-          className="btn-primary manager-messages-cta"
-          onClick={() => setShowSendForm(true)}
-        >
-          Send Message
-        </Button>
-      </div>
 
-      <div className="dash-grid dash-grid-2 manager-messages-summary-grid">
-        <div className="dash-summary-card manager-messages-summary-card">
-          <h4 className="dash-summary-title">Inbox Messages</h4>
-          <p className="dash-summary-value">{totalMessages}</p>
-          <span className="dash-summary-label">Total message records</span>
-        </div>
-        <div className="dash-summary-card manager-messages-summary-card">
-          <h4 className="dash-summary-title">Available Recipients</h4>
-          <p className="dash-summary-value">{totalRecipients}</p>
-          <span className="dash-summary-label">Team members + admin</span>
-        </div>
-      </div>
+        {success && <div className="alert alert-success">{success}</div>}
+        {error && <div className="alert alert-error">{error}</div>}
 
-      {success && (
-        <div className="dash-card success-card">
-          <p>{success}</p>
-        </div>
-      )}
-
-      {error && (
-        <div className="dash-card error-card">
-          <p>{error}</p>
-        </div>
-      )}
-
-      <div className="dash-card manager-messages-inbox-card">
-        <div className="dash-card-header">
-          <h3 className="dash-card-title">Message Inbox</h3>
-          <span className="dash-text-muted">{selectedRecipient ? `Ready to message ${selectedRecipient.name}` : 'Review recent conversations'}</span>
-        </div>
-        {messages.length > 0 ? (
-          <DataTable columns={columns} data={messages} searchable pageSize={10} />
-        ) : (
-          <p className="dash-empty-state">No messages yet</p>
+        {showForm && (
+          <div className="messages-form-card">
+            <h3 className="form-title">Send New Message</h3>
+            <form onSubmit={handleSubmit} className="messages-form">
+              <div className="form-group">
+                <label>Recipient</label>
+                <select
+                  value={formData.receiver}
+                  onChange={(e) => setFormData({ ...formData, receiver: e.target.value })}
+                  className="form-select"
+                >
+                  <option value="">Select recipient...</option>
+                  {recipients.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="form-group">
+                <label>Subject</label>
+                <input
+                  type="text"
+                  placeholder="Message subject"
+                  value={formData.subject}
+                  onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
+                  className="form-input"
+                />
+              </div>
+              <div className="form-group" style={{ gridColumn: '1 / -1' }}>
+                <label>Message</label>
+                <textarea
+                  placeholder="Type your message here..."
+                  value={formData.message}
+                  onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                  className="form-textarea"
+                />
+              </div>
+              <div className="form-actions">
+                <button type="submit" className="btn-send" disabled={sending}>
+                  {sending ? 'Sending...' : 'Send Message'}
+                </button>
+                <button type="button" className="btn-cancel" onClick={handleCancel}>
+                  Cancel
+                </button>
+              </div>
+            </form>
+          </div>
         )}
-      </div>
 
-      <Modal 
-        isOpen={showSendForm}
-        title="Send Message"
-        onClose={() => setShowSendForm(false)}
-        size="md"
-      >
-        <div className="form-grid">
-          <div className="form-field form-full-width">
-            <label htmlFor="msg-to">To</label>
-            <select 
-              id="msg-to"
-              value={draft.receiver} 
-              onChange={(e) => setDraft((prev) => ({ ...prev, receiver: e.target.value }))}
-            >
-              <option value="">Select a recipient</option>
-              {recipientOptions.map(opt => (
-                <option key={opt.id} value={opt.id}>
-                  {opt.name} ({opt.role})
-                </option>
-              ))}
-            </select>
+        <div className="messages-summary-grid">
+          <div className="messages-summary-card">
+            <h4 className="messages-summary-title">Total Messages</h4>
+            <p className="messages-summary-value">{messages.length}</p>
+            <span className="messages-summary-label">Sent messages</span>
           </div>
-          <div className="form-field form-full-width">
-            <label htmlFor="msg-subject">Subject</label>
-            <input 
-              id="msg-subject" 
-              value={draft.subject} 
-              onChange={(e) => setDraft((prev) => ({ ...prev, subject: e.target.value }))} 
-              placeholder="Message subject"
-            />
+          <div className="messages-summary-card">
+            <h4 className="messages-summary-title">Recipients</h4>
+            <p className="messages-summary-value">{recipients.length}</p>
+            <span className="messages-summary-label">Team members + admin</span>
           </div>
-          <div className="form-field form-full-width">
-            <label htmlFor="msg-body">Message</label>
-            <textarea 
-              id="msg-body" 
-              value={draft.message} 
-              onChange={(e) => setDraft((prev) => ({ ...prev, message: e.target.value }))} 
-              placeholder="Type your message here"
-              rows={6}
-            />
+        </div>
+
+        <div className="messages-inbox-card">
+          <div className="dash-card-header">
+            <h3 className="dash-card-title">
+              <FiMessageSquare style={{ marginRight: '8px' }} /> Message History
+            </h3>
           </div>
-          {error && (
-            <div className="form-field form-full-width">
-              <p style={{ color: '#dc3545' }}>{error}</p>
+          {loading ? (
+            <p className="text-center">Loading messages...</p>
+          ) : messages.length > 0 ? (
+            <DataTable columns={columns} data={messages} searchable pageSize={10} />
+          ) : (
+            <div className="no-messages">
+              <div className="no-messages-icon">📭</div>
+              <p>No messages sent yet. Start communicating with your team!</p>
             </div>
           )}
-          <div className="inline-actions form-full-width manager-messages-modal-actions">
-            <button 
-              className="btn btn-primary manager-messages-send-btn" 
-              onClick={handleSendMessage}
-              disabled={sending}
-            >
-              {sending ? 'Sending...' : 'Send'}
-            </button>
-            <button 
-              className="btn btn-ghost" 
-              onClick={() => {
-                setShowSendForm(false)
-                setDraft({ receiver: '', subject: '', message: '' })
-                setError(null)
-              }}
-            >
-              Cancel
-            </button>
-          </div>
         </div>
-      </Modal>
+      </div>
     </DashboardLayout>
   )
 }

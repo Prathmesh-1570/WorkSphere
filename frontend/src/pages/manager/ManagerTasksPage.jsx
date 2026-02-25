@@ -1,11 +1,11 @@
 import { useMemo, useState, useEffect } from 'react'
 import DashboardLayout from '../../components/dashboard/DashboardLayout'
 import DataTable from '../../components/dashboard/DataTable'
-import Modal from '../../components/common/Modal'
 import Badge from '../../components/common/Badge'
 import DashboardStatCard from '../../components/dashboard/DashboardStatCard'
-import { FiClipboard, FiClock, FiCheckCircle, FiAlertCircle } from 'react-icons/fi'
+import { FiClipboard, FiClock, FiCheckCircle, FiAlertCircle, FiPlus, FiX } from 'react-icons/fi'
 import { getManagerTasks, assignTask, updateTask, getManagerTeam } from '../../services/managerService'
+import '../../styles/manager-tasks-page.css'
 
 const statuses = ['Pending', 'In Progress', 'Completed']
 
@@ -14,7 +14,9 @@ function ManagerTasksPage() {
   const [team, setTeam] = useState([])
   const [loading, setLoading] = useState(true)
   const [statusFilter, setStatusFilter] = useState('All')
-  const [isOpen, setIsOpen] = useState(false)
+  const [showForm, setShowForm] = useState(false)
+  const [error, setError] = useState(null)
+  const [success, setSuccess] = useState(null)
   const [form, setForm] = useState({
     title: '',
     userId: '',
@@ -72,14 +74,16 @@ function ManagerTasksPage() {
 
   const handleCreateTask = async () => {
     if (!form.title || !form.userId || !form.deadline) {
-      alert('Please fill in all required fields')
+      setError('Please fill in all required fields')
       return
     }
     
     try {
+      setError(null)
       const newTask = await assignTask(form)
       setRows((prev) => [newTask, ...prev])
-      setIsOpen(false)
+      setSuccess('Task created successfully!')
+      setShowForm(false)
       setForm({ 
         title: '', 
         userId: team[0]?.id || '', 
@@ -90,8 +94,21 @@ function ManagerTasksPage() {
       })
     } catch (err) {
       console.error('Failed to create task:', err)
-      alert('Failed to create task')
+      setError('Failed to create task')
     }
+  }
+
+  const handleCancel = () => {
+    setShowForm(false)
+    setError(null)
+    setForm({
+      title: '',
+      userId: team[0]?.id || '',
+      deadline: '',
+      status: 'Pending',
+      priority: 'Medium',
+      description: ''
+    })
   }
 
   const getTaskStatusMeta = (status) => {
@@ -156,18 +173,24 @@ function ManagerTasksPage() {
       }
     },
     {
-      key: 'id',
-      label: 'Update',
-      sortable: false,
-      render: (_, row) => (
-        <div className="task-status-select-wrap">
-          <select className="task-status-select" value={row.status} onChange={(event) => handleStatusUpdate(row.id, event.target.value)}>
-            {statuses.map((status) => (
-              <option key={status} value={status}>{status}</option>
-            ))}
-          </select>
-        </div>
-      )
+      key: 'lastUpdatedAt',
+      label: 'Updated',
+      sortable: true,
+      render: (value) => {
+        if (!value) return '—'
+        try {
+          const parsed = new Date(value)
+          if (Number.isNaN(parsed.getTime())) return value
+          return (
+            <div className="task-updated-cell">
+              <strong>{parsed.toLocaleDateString()}</strong>
+              <small>{parsed.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</small>
+            </div>
+          )
+        } catch (e) {
+          return value
+        }
+      }
     }
   ]
 
@@ -186,80 +209,122 @@ function ManagerTasksPage() {
 
   return (
     <DashboardLayout selectedPlan="all-in-one">
-      <div className="dash-page-header">
-        <div>
-          <h1 className="dash-page-title">Task Management</h1>
-          <p className="dash-page-subtitle">Create tasks, assign employees, update deadlines, track progress, and monitor status</p>
-        </div>
-        <div className="dash-page-actions">
-          <button className="dash-btn dash-btn-primary" onClick={() => setIsOpen(true)}>Create Task</button>
-        </div>
-      </div>
-
-      <div className="dash-grid dash-grid-4" style={{ marginBottom: '1.5rem' }}>
-        <DashboardStatCard title="Total Tasks" value={taskStats.total} icon={FiClipboard} color="primary" />
-        <DashboardStatCard title="In Progress" value={taskStats.inProgress} icon={FiClock} color="blue" />
-        <DashboardStatCard title="Completed" value={taskStats.completed} icon={FiCheckCircle} color="green" />
-        <DashboardStatCard title="High Priority" value={taskStats.highPriority} icon={FiAlertCircle} color="orange" />
-      </div>
-
-      <div className="dash-card">
-        <div className="dash-card-header">
-          <h3 className="dash-card-title">Task Status Filter</h3>
-        </div>
-        <div className="toolbar">
+      <div className="manager-tasks-container">
+        <div className="dash-page-header manager-tasks-header">
           <div>
-            <label htmlFor="task-status">Status</label>
-            <select id="task-status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
-              <option value="All">All</option>
-              {statuses.map((status) => (
-                <option key={status} value={status}>{status}</option>
-              ))}
-            </select>
+            <h1 className="dash-page-title">Task Management</h1>
+            <p className="dash-page-subtitle">Create tasks, assign employees, update deadlines, track progress, and monitor status</p>
           </div>
+          <button className="dash-btn dash-btn-primary" onClick={() => setShowForm(!showForm)}>
+            <FiPlus /> Create Task
+          </button>
+        </div>
+
+        {success && <div className="alert alert-success">{success}</div>}
+        {error && <div className="alert alert-error">{error}</div>}
+
+        {showForm && (
+          <div className="manager-tasks-form-card">
+            <h3 className="form-title">Create New Task</h3>
+            <form onSubmit={(e) => { e.preventDefault(); handleCreateTask() }} className="task-form">
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Task Title</label>
+                  <input
+                    type="text"
+                    placeholder="Enter task title"
+                    value={form.title}
+                    onChange={(e) => setForm({ ...form, title: e.target.value })}
+                    className="form-input"
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Assign To</label>
+                  <select
+                    value={form.userId}
+                    onChange={(e) => setForm({ ...form, userId: e.target.value })}
+                    className="form-input"
+                  >
+                    {team.map((item) => (
+                      <option key={item.id} value={item.id}>{item.name}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div className="form-row">
+                <div className="form-group">
+                  <label>Deadline</label>
+                  <input
+                    type="date"
+                    value={form.deadline}
+                    onChange={(e) => setForm({ ...form, deadline: e.target.value })}
+                    className="form-input"
+                  />
+                </div>
+                <div className="form-group">
+                  <label>Priority</label>
+                  <select
+                    value={form.priority}
+                    onChange={(e) => setForm({ ...form, priority: e.target.value })}
+                    className="form-input"
+                  >
+                    <option value="Low">Low</option>
+                    <option value="Medium">Medium</option>
+                    <option value="High">High</option>
+                  </select>
+                </div>
+              </div>
+              <div className="form-group">
+                <label>Description</label>
+                <textarea
+                  placeholder="Enter task description"
+                  value={form.description}
+                  onChange={(e) => setForm({ ...form, description: e.target.value })}
+                  className="form-input"
+                  rows="3"
+                />
+              </div>
+              <div className="form-actions">
+                <button type="submit" className="btn-save">Save Task</button>
+                <button type="button" className="btn-cancel" onClick={handleCancel}>Cancel</button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        <div className="dash-grid dash-grid-4" style={{ marginBottom: '1.5rem' }}>
+          <DashboardStatCard title="Total Tasks" value={taskStats.total} icon={FiClipboard} color="primary" />
+          <DashboardStatCard title="In Progress" value={taskStats.inProgress} icon={FiClock} color="blue" />
+          <DashboardStatCard title="Completed" value={taskStats.completed} icon={FiCheckCircle} color="green" />
+          <DashboardStatCard title="High Priority" value={taskStats.highPriority} icon={FiAlertCircle} color="orange" />
+        </div>
+
+        <div className="dash-card manager-tasks-filter-card">
+          <div className="dash-card-header">
+            <h3 className="dash-card-title">Task Status Filter</h3>
+          </div>
+          <div className="filter-toolbar">
+            <div className="filter-group">
+              <label htmlFor="task-status">Status</label>
+              <select id="task-status" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="filter-select">
+                <option value="All">All</option>
+                {statuses.map((status) => (
+                  <option key={status} value={status}>{status}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div className="dash-card manager-tasks-list-card">
+          <h3 className="dash-card-title">All Tasks</h3>
+          {filteredRows.length > 0 ? (
+            <DataTable columns={columns} data={filteredRows} searchable pageSize={10} />
+          ) : (
+            <p className="text-center text-muted">No tasks found. Create one to get started!</p>
+          )}
         </div>
       </div>
-
-      <div className="dash-card">
-        <DataTable columns={columns} data={filteredRows} searchable pageSize={10} />
-      </div>
-
-      <Modal title="Create Task" isOpen={isOpen} onClose={() => setIsOpen(false)}>
-        <div className="form-grid two-columns">
-          <div className="form-field">
-            <label htmlFor="task-title">Task title</label>
-            <input id="task-title" value={form.title} onChange={(event) => setForm((prev) => ({ ...prev, title: event.target.value }))} />
-          </div>
-          <div className="form-field">
-            <label htmlFor="task-employee">Assign to</label>
-            <select id="task-employee" value={form.userId} onChange={(event) => setForm((prev) => ({ ...prev, userId: event.target.value }))}>
-              {team.map((item) => (
-                <option key={item.id} value={item.id}>{item.name}</option>
-              ))}
-            </select>
-          </div>
-          <div className="form-field">
-            <label htmlFor="task-deadline">Deadline</label>
-            <input id="task-deadline" type="date" value={form.deadline} onChange={(event) => setForm((prev) => ({ ...prev, deadline: event.target.value }))} />
-          </div>
-          <div className="form-field">
-            <label htmlFor="task-priority">Priority</label>
-            <select id="task-priority" value={form.priority} onChange={(event) => setForm((prev) => ({ ...prev, priority: event.target.value }))}>
-              <option value="Low">Low</option>
-              <option value="Medium">Medium</option>
-              <option value="High">High</option>
-            </select>
-          </div>
-          <div className="form-field form-full-width">
-            <label htmlFor="task-description">Description</label>
-            <textarea id="task-description" value={form.description} onChange={(event) => setForm((prev) => ({ ...prev, description: event.target.value }))} />
-          </div>
-        </div>
-        <div className="inline-actions" style={{ marginTop: '1rem' }}>
-          <button className="btn btn-primary" onClick={handleCreateTask}>Save Task</button>
-          <button className="btn btn-ghost" onClick={() => setIsOpen(false)}>Cancel</button>
-        </div>
-      </Modal>
     </DashboardLayout>
   )
 }

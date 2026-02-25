@@ -1,7 +1,9 @@
 import { useState, useEffect } from 'react'
 import DashboardLayout from '../../components/dashboard/DashboardLayout'
 import DataTable from '../../components/dashboard/DataTable'
+import Badge from '../../components/common/Badge'
 import { applyLeave, getMyLeaves, cancelLeave } from '../../services/leaveService'
+import '../../styles/employee-leave-page.css'
 
 function LeavePage() {
   const [request, setRequest] = useState({ type: 'Casual Leave', fromDate: '', toDate: '', reason: '' })
@@ -102,6 +104,13 @@ function LeavePage() {
   }
 
   const leaveTypes = ['Casual Leave', 'Sick Leave', 'Paid Leave', 'Work From Home', 'Half Day']
+
+  const statusBadgeType = (value) => {
+    const normalized = String(value || '').toLowerCase()
+    if (normalized === 'approved') return 'success'
+    if (normalized === 'rejected') return 'danger'
+    return 'warning'
+  }
   
   const columns = [
     { key: 'type', label: 'Leave Type', sortable: true },
@@ -112,16 +121,7 @@ function LeavePage() {
       key: 'status', 
       label: 'Status', 
       sortable: true,
-      render: (value) => (
-        <span style={{ 
-          padding: '0.25rem 0.5rem', 
-          borderRadius: '4px', 
-          backgroundColor: value === 'Approved' ? '#d4edda' : value === 'Rejected' ? '#f8d7da' : '#fff3cd',
-          color: value === 'Approved' ? '#155724' : value === 'Rejected' ? '#721c24' : '#856404'
-        }}>
-          {value}
-        </span>
-      )
+      render: (value) => <Badge text={value || 'Pending'} type={statusBadgeType(value)} />
     },
     {
       key: 'id',
@@ -129,8 +129,7 @@ function LeavePage() {
       render: (value, row) => (
         row.status === 'Pending' && (
           <button 
-            className="dash-btn dash-btn-secondary" 
-            style={{ padding: '0.25rem 0.5rem', fontSize: '0.875rem' }}
+            className="dash-btn dash-btn-secondary dash-btn-sm"
             onClick={() => handleCancelLeave(value)}
           >
             Cancel
@@ -142,37 +141,46 @@ function LeavePage() {
 
   return (
     <DashboardLayout selectedPlan="all-in-one">
-      <div className="dash-page-header"><h1 className="dash-page-title">Leave Management</h1></div>
+      <div className="dash-page-header employee-leave-header">
+        <div>
+          <h1 className="dash-page-title">Leave Management</h1>
+          <p className="dash-page-subtitle">Apply quickly and track approvals with compact leave cards.</p>
+        </div>
+      </div>
       
       {error && (
-        <div className="dash-card" style={{ backgroundColor: '#fee', borderLeftColor: '#dc3545' }}>
-          <p style={{ color: '#dc3545' }}>{error}</p>
+        <div className="dash-card dash-feedback-card dash-feedback-error employee-leave-feedback">
+          <p>{error}</p>
         </div>
       )}
 
       {success && (
-        <div className="dash-card" style={{ backgroundColor: '#efe', borderLeftColor: '#28a745' }}>
-          <p style={{ color: '#28a745' }}>{success}</p>
+        <div className="dash-card dash-feedback-card manager-dashboard-success employee-leave-feedback">
+          <p>{success}</p>
         </div>
       )}
 
-      <div className="dash-card">
-        <h3 className="dash-card-title">Leave Balance</h3>
-        <div className="dash-grid dash-grid-3">
+      <div className="dash-card employee-leave-balance-card">
+        <div className="dash-card-header">
+          <h3 className="dash-card-title">Leave Balance</h3>
+        </div>
+        <div className="employee-leave-balance-grid">
           {leaveTypes.map((type) => (
-            <div className="dash-summary-card" key={type}>
-              <h4 className="dash-summary-title">{type}</h4>
-              <p className="dash-summary-value">{calculateLeaveBalance(type)}</p>
-              <span className="dash-summary-label">Remaining</span>
+            <div className="employee-leave-mini-card" key={type}>
+              <h4 className="employee-leave-mini-title">{type}</h4>
+              <p className="employee-leave-mini-value">{calculateLeaveBalance(type)}</p>
+              <span className="employee-leave-mini-label">Remaining</span>
             </div>
           ))}
         </div>
       </div>
 
-      <div className="dash-card">
-        <h3 className="dash-card-title">Apply Leave</h3>
-        <div className="dash-grid dash-grid-2">
-          <label>
+      <div className="dash-card employee-leave-form-card">
+        <div className="dash-card-header">
+          <h3 className="dash-card-title">Apply Leave</h3>
+        </div>
+        <div className="dash-grid dash-grid-2 employee-leave-form-grid">
+          <label className="employee-leave-field">
             Type
             <select 
               className="dash-filter-select" 
@@ -182,7 +190,7 @@ function LeavePage() {
               {leaveTypes.map(type => <option key={type}>{type}</option>)}
             </select>
           </label>
-          <label>
+          <label className="employee-leave-field">
             From
             <input 
               type="date" 
@@ -191,7 +199,7 @@ function LeavePage() {
               onChange={(event) => setRequest((prev) => ({ ...prev, fromDate: event.target.value }))} 
             />
           </label>
-          <label>
+          <label className="employee-leave-field">
             To
             <input 
               type="date" 
@@ -200,16 +208,17 @@ function LeavePage() {
               onChange={(event) => setRequest((prev) => ({ ...prev, toDate: event.target.value }))} 
             />
           </label>
-          <label>
+          <label className="employee-leave-field">
             Reason
             <input 
+              placeholder="Brief reason"
               className="dash-filter-input" 
               value={request.reason} 
               onChange={(event) => setRequest((prev) => ({ ...prev, reason: event.target.value }))} 
             />
           </label>
         </div>
-        <div style={{ marginTop: '1rem', display: 'flex', gap: '0.75rem' }}>
+        <div className="employee-leave-form-actions">
           <button 
             className="dash-btn dash-btn-primary"
             onClick={handleSubmitLeave}
@@ -226,8 +235,10 @@ function LeavePage() {
         </div>
       </div>
 
-      <div className="dash-card">
-        <h3 className="dash-card-title">Leave History & Status Tracking</h3>
+      <div className="dash-card employee-leave-history-card">
+        <div className="dash-card-header">
+          <h3 className="dash-card-title">Leave History & Status Tracking</h3>
+        </div>
         {loading ? (
           <p>Loading leave history...</p>
         ) : (

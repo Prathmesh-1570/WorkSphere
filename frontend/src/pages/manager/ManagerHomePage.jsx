@@ -5,6 +5,7 @@ import DashboardLayout from '../../components/dashboard/DashboardLayout'
 import DashboardStatCard from '../../components/dashboard/DashboardStatCard'
 import DataTable from '../../components/dashboard/DataTable'
 import { getDashboardStats, getManagerTeam, getPendingLeaves, getManagerTasks } from '../../services/managerService'
+import { formatINR } from '../../utils/currency'
 
 function ManagerHomePage() {
   const [stats, setStats] = useState(null)
@@ -74,6 +75,42 @@ function ManagerHomePage() {
         <DashboardStatCard title="Leave Requests Pending" value={pendingLeaves.length} icon={FiCalendar} color="orange" />
         <DashboardStatCard title="Avg Team Performance" value={`${avgPerformance}%`} icon={FiTrendingUp} color="green" />
         <DashboardStatCard title="Total Tasks" value={tasks.length} icon={FiBell} color="primary" />
+      </div>
+
+      <div className="dash-grid dash-grid-2">
+        <DashboardStatCard
+          title={`Team Payroll (${stats?.payrollMonth || 'This Month'})`}
+          value={formatINR(Number(stats?.teamPayrollThisMonth || 0))}
+          icon={FiTrendingUp}
+          color="blue"
+        />
+        <DashboardStatCard
+          title="Payroll Pending"
+          value={Number(stats?.payrollPendingCount || 0)}
+          icon={FiClock}
+          color="orange"
+        />
+      </div>
+
+      <div className="dash-grid dash-grid-3">
+        <DashboardStatCard
+          title="Payroll Run Status"
+          value={stats?.payrollRunStatus || 'Projected'}
+          icon={FiCheckCircle}
+          color="green"
+        />
+        <DashboardStatCard
+          title="Team Attendance Days"
+          value={Number(stats?.teamAttendanceDays || 0)}
+          icon={FiUsers}
+          color="primary"
+        />
+        <DashboardStatCard
+          title="Leave Deductions"
+          value={formatINR(Number(stats?.teamLeaveDeductions || 0))}
+          icon={FiTrendingUp}
+          color="orange"
+        />
       </div>
 
       <div className="dash-grid dash-grid-2">

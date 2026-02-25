@@ -11,9 +11,7 @@ function DashboardNavbar({ user = { name: 'Admin User', role: 'Administrator' } 
   const { notifications, markNotificationRead } = useApp()
   const navigate = useNavigate()
   const [showNotifications, setShowNotifications] = useState(false)
-  const [showProfile, setShowProfile] = useState(false)
   const notifRef = useRef(null)
-  const profileRef = useRef(null)
 
   const normalizedRole = normalizeRole(user?.role)
 
@@ -34,6 +32,38 @@ function DashboardNavbar({ user = { name: 'Admin User', role: 'Administrator' } 
     read: Boolean(item.read)
   }))
 
+  const resolveAvatar = () => {
+    const direct = user?.profileImage || user?.avatarUrl || user?.photoUrl || ''
+    if (direct) return direct
+
+    const keySuffix = user?.id || user?.email || 'user'
+    const roleKeyPrefix =
+      normalizedRole === ROLE_IDS.MANAGER
+        ? 'worksphere_manager_profile_photo_'
+        : normalizedRole === ROLE_IDS.ADMIN
+          ? 'worksphere_admin_profile_photo_'
+          : 'worksphere_employee_profile_photo_'
+
+    const roleKey = `${roleKeyPrefix}${keySuffix}`
+    const employeeKey = `worksphere_employee_profile_photo_${keySuffix}`
+    const managerKey = `worksphere_manager_profile_photo_${keySuffix}`
+    const adminKey = `worksphere_admin_profile_photo_${keySuffix}`
+
+    try {
+      return (
+        localStorage.getItem(roleKey) ||
+        localStorage.getItem(employeeKey) ||
+        localStorage.getItem(managerKey) ||
+        localStorage.getItem(adminKey) ||
+        ''
+      )
+    } catch {
+      return ''
+    }
+  }
+
+  const avatarUrl = resolveAvatar()
+
   const onMarkAllRead = async () => {
     const unread = (notifications || []).filter((item) => !item.read)
     await Promise.all(unread.map((item) => markNotificationRead(item.id)))
@@ -41,12 +71,22 @@ function DashboardNavbar({ user = { name: 'Admin User', role: 'Administrator' } 
   }
 
   const onOpenProfile = () => {
-    setShowProfile(false)
     navigate(profilePath)
   }
 
+  const onViewAllNotifications = () => {
+    const notificationsPath =
+      normalizedRole === ROLE_IDS.ADMIN
+        ? '/dash/admin/notifications'
+        : normalizedRole === ROLE_IDS.MANAGER
+          ? '/dash/manager/notifications'
+          : '/dash/employee/notifications'
+
+    navigate(notificationsPath)
+    setShowNotifications(false)
+  }
+
   const onLogout = () => {
-    setShowProfile(false)
     logout()
     navigate('/login', { replace: true })
   }
@@ -55,9 +95,6 @@ function DashboardNavbar({ user = { name: 'Admin User', role: 'Administrator' } 
     const handleClickOutside = (event) => {
       if (notifRef.current && !notifRef.current.contains(event.target)) {
         setShowNotifications(false)
-      }
-      if (profileRef.current && !profileRef.current.contains(event.target)) {
-        setShowProfile(false)
       }
     }
 
@@ -95,41 +132,29 @@ function DashboardNavbar({ user = { name: 'Admin User', role: 'Administrator' } 
             <NotificationDropdown
               notifications={normalizedNotifications}
               onMarkAllRead={onMarkAllRead}
-              onViewAll={() => setShowNotifications(false)}
+              onViewAll={onViewAllNotifications}
             />
           )}
         </div>
 
         {/* Profile */}
-        <div className="dash-navbar-item" ref={profileRef}>
+        <div className="dash-navbar-item">
           <button 
             className="dash-profile-btn"
-            onClick={() => setShowProfile(!showProfile)}
+            onClick={onOpenProfile}
           >
             <div className="dash-avatar">
-              <FiUser />
+              {avatarUrl ? (
+                <img src={avatarUrl} alt="Profile" className="dash-avatar-image" />
+              ) : (
+                <FiUser />
+              )}
             </div>
             <div className="dash-profile-info">
               <span className="dash-profile-name">{user.name}</span>
               <span className="dash-profile-role">{user.role}</span>
             </div>
           </button>
-
-          {showProfile && (
-            <div className="dash-dropdown dash-profile-dropdown">
-              <div className="dash-dropdown-body">
-                <button className="dash-dropdown-item" onClick={onOpenProfile}>
-                  <FiUser />
-                  <span>My Profile</span>
-                </button>
-                <div className="dash-dropdown-divider"></div>
-                <button className="dash-dropdown-item danger" onClick={onLogout}>
-                  <FiLogOut />
-                  <span>Logout</span>
-                </button>
-              </div>
-            </div>
-          )}
         </div>
 
         <div className="dash-navbar-item">

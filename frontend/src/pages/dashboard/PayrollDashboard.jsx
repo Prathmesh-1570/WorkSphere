@@ -8,6 +8,7 @@ import { FiDollarSign, FiCheckCircle, FiClock, FiTrendingUp, FiPlus } from 'reac
 import { getPayrollReport, getPayrollSummary } from '../../services/adminService'
 import { useApp } from '../../hooks/useApp'
 import { LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts'
+import { formatINR, taxPercentage } from '../../utils/currency'
 
 const COLORS = ['#7c3aed', '#06b6d4', '#f59e0b', '#ef4444', '#10b981']
 
@@ -43,6 +44,7 @@ function PayrollDashboard() {
 					period: item.month || '-',
 					grossPay: Number(item.grossSalary || 0),
 					deductions: Number(item.tax || 0),
+					taxRate: taxPercentage(item.tax || 0, item.grossSalary || 0),
 					netPay: Number(item.netSalary || 0),
 					status: item.netSalary != null ? 'Processed' : 'Pending'
 				}))
@@ -94,9 +96,10 @@ function PayrollDashboard() {
 	const payrollColumns = [
 		{ key: 'employeeName', label: 'Employee', sortable: true },
 		{ key: 'period', label: 'Pay Period', sortable: true },
-		{ key: 'grossPay', label: 'Gross Pay', sortable: true, render: (value) => `$${value.toFixed(2)}` },
-		{ key: 'deductions', label: 'Deductions', sortable: true, render: (value) => `$${value.toFixed(2)}` },
-		{ key: 'netPay', label: 'Net Pay', sortable: true, render: (value) => `$${value.toFixed(2)}` },
+		{ key: 'grossPay', label: 'Gross Pay', sortable: true, render: (value) => formatINR(value) },
+		{ key: 'taxRate', label: 'Tax %', sortable: true, render: (value) => `${Number(value || 0).toFixed(2)}%` },
+		{ key: 'deductions', label: 'Tax Amount', sortable: true, render: (value) => formatINR(value) },
+		{ key: 'netPay', label: 'Net Pay', sortable: true, render: (value) => formatINR(value) },
 		{ key: 'status', label: 'Status', sortable: true }
 	]
 
@@ -118,10 +121,10 @@ function PayrollDashboard() {
 			</div>
 
 			<div className="dash-grid dash-grid-4">
-				<DashboardStatCard title="Total Payroll Cost" value={`$${(payrollSummary.totalPayroll / 1000).toFixed(1)}K`} change={2.4} icon={FiDollarSign} color="primary" />
+				<DashboardStatCard title="Total Payroll Cost" value={formatINR(payrollSummary.totalPayroll)} change={2.4} icon={FiDollarSign} color="primary" />
 				<DashboardStatCard title="Pending Approvals" value={payrollSummary.pendingApprovals} change={-12.5} icon={FiClock} color="orange" />
 				<DashboardStatCard title="Processed Payments" value={payrollSummary.processedPayments} change={8.3} icon={FiCheckCircle} color="green" />
-				<DashboardStatCard title="Average Salary" value={`$${(payrollSummary.avgSalary / 1000).toFixed(1)}K`} change={3.1} icon={FiTrendingUp} color="blue" />
+				<DashboardStatCard title="Average Salary" value={formatINR(payrollSummary.avgSalary)} change={3.1} icon={FiTrendingUp} color="blue" />
 			</div>
 
 			<div className="dash-grid dash-grid-2">

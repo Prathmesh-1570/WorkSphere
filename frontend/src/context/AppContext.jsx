@@ -12,10 +12,11 @@ import {
   getDepartments,
   updateDepartment
 } from '../services/departmentService'
-import { getNotifications, markNotificationAsRead } from '../services/notificationService'
+import { createRoleNotification, getNotifications, markNotificationAsRead } from '../services/notificationService'
 import { createRequest, deleteRequest as removeRequest, getRequests, updateRequest as patchRequest } from '../services/requestService'
 import { createSchedule, deleteSchedule as removeSchedule, getSchedules, updateSchedule } from '../services/scheduleService'
 import { createUser, deleteUser as removeUser, getUsers, updateUser as patchUser } from '../services/userService'
+import { normalizeRole, ROLE_IDS } from '../utils/role'
 
 const AppContext = createContext(null)
 
@@ -30,6 +31,16 @@ const initialState = {
   schedules: [],
   notifications: [],
   activity: recentActivity
+}
+
+const readAuthUser = () => {
+  const raw = localStorage.getItem('worksphere_auth_data') || sessionStorage.getItem('worksphere_auth_session')
+  if (!raw) return null
+  try {
+    return JSON.parse(raw)?.user || null
+  } catch {
+    return null
+  }
 }
 
 const loadState = () => {
@@ -55,10 +66,20 @@ export function AppProvider({ children }) {
   const [loadingSchedules, setLoadingSchedules] = useState(false)
   const [loadingNotifications, setLoadingNotifications] = useState(false)
 
+  const getCurrentScope = useCallback(() => {
+    const user = readAuthUser()
+    return {
+      user,
+      userId: user?.id != null ? String(user.id) : '',
+      role: normalizeRole(user?.role)
+    }
+  }, [])
+
   const loadNotifications = useCallback(async () => {
+    const scope = getCurrentScope()
     try {
       setLoadingNotifications(true)
-      const response = await getNotifications()
+      const response = await getNotifications({ role: scope.role, userId: scope.userId })
       const rows = response?.data || response || []
       const normalized = rows.map((item) => ({
         id: item.id,
@@ -73,7 +94,24 @@ export function AppProvider({ children }) {
     } finally {
       setLoadingNotifications(false)
     }
-  }, [])
+  }, [getCurrentScope])
+
+  const publishNotification = useCallback(
+    async ({ message, type = 'Info', recipientRoles = [], recipientUserIds = [] }) => {
+      const scope = getCurrentScope()
+      await createRoleNotification({
+        message,
+        type,
+        recipientRoles,
+        recipientUserIds,
+        createdByUserId: scope.userId,
+        createdByRole: scope.role,
+        date: new Date().toISOString()
+      })
+      await loadNotifications()
+    },
+    [getCurrentScope, loadNotifications]
+  )
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
@@ -237,6 +275,11 @@ export function AppProvider({ children }) {
           ...prev,
           employees: prev.employees.map((item) => (String(item.id) === String(normalized.id) ? { ...item, ...normalized } : item))
         }))
+        await publishNotification({
+          message: `Employee ${normalized.name} profile updated.`,
+          type: 'Info',
+          recipientRoles: [ROLE_IDS.ADMIN, ROLE_IDS.MANAGER]
+        })
         return normalized
       }
 
@@ -256,14 +299,26 @@ export function AppProvider({ children }) {
         ...prev,
         employees: [normalized, ...prev.employees]
       }))
+      await publishNotification({
+        message: `New employee ${normalized.name} added to ${normalized.department || 'the organization'}.`,
+        type: 'Success',
+        recipientRoles: [ROLE_IDS.ADMIN, ROLE_IDS.MANAGER],
+        recipientUserIds: normalized.id ? [normalized.id] : []
+      })
       return normalized
     },
     deleteEmployee: async (id) => {
       await removeUser(id)
+      const target = state.employees.find((item) => String(item.id) === String(id))
       setState((prev) => ({
         ...prev,
         employees: prev.employees.filter((item) => String(item.id) !== String(id))
       }))
+      await publishNotification({
+        message: `Employee ${target?.name || id} was removed.`,
+        type: 'Warning',
+        recipientRoles: [ROLE_IDS.ADMIN]
+      })
     },
     upsertDepartment: async (payload) => {
       const apiPayload = {
@@ -284,6 +339,11 @@ export function AppProvider({ children }) {
           ...prev,
           departments: prev.departments.map((item) => (String(item.id) === String(normalized.id) ? { ...item, ...normalized } : item))
         }))
+        await publishNotification({
+          message: `Department ${normalized.name} updated.`,
+          type: 'Info',
+          recipientRoles: [ROLE_IDS.ADMIN, ROLE_IDS.MANAGER]
+        })
         return normalized
       }
 
@@ -298,11 +358,22 @@ export function AppProvider({ children }) {
         ...prev,
         departments: [normalized, ...prev.departments]
       }))
+      await publishNotification({
+        message: `New department ${normalized.name} created.`,
+        type: 'Success',
+        recipientRoles: [ROLE_IDS.ADMIN, ROLE_IDS.MANAGER]
+      })
       return normalized
     },
     deleteDepartment: async (id) => {
       await removeDepartment(id)
+      const target = state.departments.find((item) => String(item.id) === String(id))
       setState((prev) => ({ ...prev, departments: prev.departments.filter((item) => String(item.id) !== String(id)) }))
+      await publishNotification({
+        message: `Department ${target?.name || id} deleted.`,
+        type: 'Warning',
+        recipientRoles: [ROLE_IDS.ADMIN]
+      })
     },
     upsertRequest: async (payload) => {
       if (payload.id) {
@@ -312,6 +383,11 @@ export function AppProvider({ children }) {
           ...prev,
           requests: prev.requests.map((item) => (item.id === updated.id ? { ...item, ...updated } : item))
         }))
+        await publishNotification({
+          message: `Request ${updated.title || updated.id || ''} updated with status ${updated.status || 'OPEN'}.`,
+          type: 'Info',
+          recipientRoles: [ROLE_IDS.ADMIN, ROLE_IDS.MANAGER, ROLE_IDS.EMPLOYEE]
+        })
         return updated
       }
 
@@ -321,6 +397,11 @@ export function AppProvider({ children }) {
         ...prev,
         requests: [created, ...prev.requests]
       }))
+      await publishNotification({
+        message: `New request submitted: ${created.title || 'Untitled request'}.`,
+        type: 'Info',
+        recipientRoles: [ROLE_IDS.ADMIN, ROLE_IDS.MANAGER]
+      })
       return created
     },
     deleteRequest: async (id) => {
@@ -329,6 +410,11 @@ export function AppProvider({ children }) {
         ...prev,
         requests: prev.requests.filter((item) => item.id !== id)
       }))
+      await publishNotification({
+        message: `Request ${id} deleted.`,
+        type: 'Warning',
+        recipientRoles: [ROLE_IDS.ADMIN, ROLE_IDS.MANAGER]
+      })
     },
     upsertAssignment: async (payload) => {
       const apiPayload = {
@@ -354,6 +440,11 @@ export function AppProvider({ children }) {
           ...prev,
           assignments: prev.assignments.map((item) => (String(item.id) === String(normalized.id) ? { ...item, ...normalized } : item))
         }))
+        await publishNotification({
+          message: `Assignment ${normalized.id} updated to ${normalized.status}.`,
+          type: 'Info',
+          recipientRoles: [ROLE_IDS.ADMIN, ROLE_IDS.MANAGER, ROLE_IDS.EMPLOYEE]
+        })
         return normalized
       }
 
@@ -371,6 +462,11 @@ export function AppProvider({ children }) {
         ...prev,
         assignments: [normalized, ...prev.assignments]
       }))
+      await publishNotification({
+        message: `New assignment created for ${normalized.employee || 'employee'}.`,
+        type: 'Success',
+        recipientRoles: [ROLE_IDS.ADMIN, ROLE_IDS.MANAGER, ROLE_IDS.EMPLOYEE]
+      })
       return normalized
     },
     upsertSchedule: async (payload) => {
@@ -396,6 +492,11 @@ export function AppProvider({ children }) {
           ...prev,
           schedules: prev.schedules.map((item) => (String(item.id) === String(normalized.id) ? { ...item, ...normalized } : item))
         }))
+        await publishNotification({
+          message: `Schedule updated for ${normalized.employee || 'employee'} on ${normalized.date || 'selected date'}.`,
+          type: 'Info',
+          recipientRoles: [ROLE_IDS.ADMIN, ROLE_IDS.MANAGER, ROLE_IDS.EMPLOYEE]
+        })
         return normalized
       }
 
@@ -412,6 +513,11 @@ export function AppProvider({ children }) {
         ...prev,
         schedules: [normalized, ...prev.schedules]
       }))
+      await publishNotification({
+        message: `New ${normalized.shift} shift scheduled for ${normalized.employee || 'employee'} on ${normalized.date || ''}.`,
+        type: 'Success',
+        recipientRoles: [ROLE_IDS.ADMIN, ROLE_IDS.MANAGER, ROLE_IDS.EMPLOYEE]
+      })
       return normalized
     },
     deleteSchedule: async (id) => {
@@ -420,15 +526,22 @@ export function AppProvider({ children }) {
         ...prev,
         schedules: prev.schedules.filter((item) => String(item.id) !== String(id))
       }))
+      await publishNotification({
+        message: `Schedule ${id} removed.`,
+        type: 'Warning',
+        recipientRoles: [ROLE_IDS.ADMIN, ROLE_IDS.MANAGER]
+      })
     },
     markNotificationRead: async (id) => {
-      await markNotificationAsRead(id)
+      const scope = getCurrentScope()
+      await markNotificationAsRead(id, { userId: scope.userId })
       setState((prev) => ({
         ...prev,
         notifications: prev.notifications.map((item) => (String(item.id) === String(id) ? { ...item, read: true } : item))
       }))
     },
-    refreshNotifications: loadNotifications
+    refreshNotifications: loadNotifications,
+    pushNotification: publishNotification
   }
 
   const dashboard = useMemo(() => {

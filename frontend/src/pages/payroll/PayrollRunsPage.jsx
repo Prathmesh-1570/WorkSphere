@@ -1,6 +1,7 @@
 import DashboardLayout from '../../components/dashboard/DashboardLayout'
 import DataTable from '../../components/dashboard/DataTable'
 import ExportButtons from '../../components/dashboard/ExportButtons'
+import { formatINR } from '../../utils/currency'
 
 function PayrollRunsPage() {
   const runs = [
@@ -18,7 +19,7 @@ function PayrollRunsPage() {
       key: 'total',
       label: 'Total',
       sortable: true,
-      render: (value) => `$${Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+      render: (value) => formatINR(value)
     },
     {
       key: 'status',

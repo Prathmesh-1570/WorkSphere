@@ -13,4 +13,5 @@ public interface EmployeeRecordRepository extends MongoRepository<EmployeeRecord
     List<EmployeeRecord> findByCompanyIdOrderByNameAsc(String companyId);
     List<EmployeeRecord> findByCompanyIdAndRoleIgnoreCaseOrderByNameAsc(String companyId, String role);
     List<EmployeeRecord> findByManagerIdOrderByNameAsc(String managerId);
+    List<EmployeeRecord> findByCompanyIdAndDepartmentOrderByNameAsc(String companyId, String department);
 }

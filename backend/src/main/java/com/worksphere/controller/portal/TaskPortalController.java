@@ -83,6 +83,7 @@ public class TaskPortalController {
         
         taskRecord.setStatus(newStatus);
         taskRecord.setComments(newComments);
+        taskRecord.setLastUpdatedAt(java.time.LocalDateTime.now().toString());
         TaskRecord saved = taskRecordRepository.save(taskRecord);
 
         // IMPORTANT: Only sync to existing request - NEVER create a new request

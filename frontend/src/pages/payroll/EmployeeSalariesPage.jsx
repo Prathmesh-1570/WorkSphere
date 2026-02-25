@@ -5,6 +5,7 @@ import DataTable from '../../components/dashboard/DataTable'
 import ExportButtons from '../../components/dashboard/ExportButtons'
 import { getAdminEmployees, getPayrollReport } from '../../services/adminService'
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { formatINR } from '../../utils/currency'
 
 function EmployeeSalariesPage() {
   const [employees, setEmployees] = useState([])
@@ -60,7 +61,7 @@ function EmployeeSalariesPage() {
       key: 'salary',
       label: 'Salary',
       sortable: true,
-      render: (value) => `$${Number(value).toLocaleString()}`
+      render: (value) => formatINR(value)
     },
     { key: 'status', label: 'Status', sortable: true }
   ]

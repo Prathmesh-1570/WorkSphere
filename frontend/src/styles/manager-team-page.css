@@ -1,0 +1,172 @@
+.manager-team-header {
+  background: var(--dash-surface);
+  border: 1px solid var(--dash-border);
+  border-radius: var(--dash-radius);
+  padding: 1.5rem;
+  margin-bottom: 1.25rem;
+  box-shadow: var(--dash-shadow);
+}
+
+.manager-team-toolbar-card {
+  margin-bottom: 1.25rem;
+}
+
+.manager-team-toolbar {
+  display: block;
+}
+
+.manager-team-main-grid {
+  align-items: start;
+  grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr);
+}
+
+.manager-team-list-card,
+.manager-team-preview-card {
+  min-height: 520px;
+  margin-bottom: 0;
+}
+
+.manager-team-toolbar .dash-card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.manager-team-toolbar__search-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  max-width: 560px;
+}
+
+.manager-team-toolbar__search-wrap label {
+  color: var(--dash-text-secondary);
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  font-weight: 600;
+}
+
+.manager-team-toolbar__search-field {
+  border: 1px solid var(--dash-border);
+  border-radius: var(--dash-radius-sm);
+  background: var(--dash-surface);
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0 0.7rem;
+  transition: all 0.2s ease;
+}
+
+.manager-team-toolbar__search-field svg {
+  color: var(--dash-text-muted);
+}
+
+.manager-team-toolbar__search-field input {
+  border: 0;
+  background: transparent;
+  width: 100%;
+  padding: 0.64rem 0;
+  color: var(--dash-text-primary);
+}
+
+.manager-team-toolbar__search-field:focus-within {
+  border-color: var(--dash-primary);
+  box-shadow: 0 0 0 3px rgba(var(--dash-primary-rgb), 0.12);
+}
+
+.manager-team-toolbar__search-field input:focus {
+  outline: none;
+}
+
+.manager-team-member-btn {
+  width: 100%;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--dash-text-primary);
+  border-radius: var(--dash-radius-sm);
+  padding: 0.5rem 0.625rem;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.manager-team-member-btn:hover {
+  background: var(--dash-bg);
+  border-color: var(--dash-border);
+}
+
+.manager-team-member-btn.active {
+  border-color: var(--dash-primary);
+  background: rgba(var(--dash-primary-rgb), 0.08);
+}
+
+.manager-team-member-btn__name {
+  font-weight: 600;
+}
+
+.manager-team-member-btn__meta {
+  color: var(--dash-text-secondary);
+  font-size: 12px;
+}
+
+.manager-team-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.875rem;
+}
+
+.manager-team-preview__identity {
+  border: 1px solid var(--dash-border);
+  border-radius: var(--dash-radius-sm);
+  background: var(--dash-bg);
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+}
+
+.manager-team-preview__avatar {
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  color: var(--dash-surface);
+  background: linear-gradient(135deg, var(--dash-primary) 0%, var(--dash-secondary) 100%);
+}
+
+.manager-team-preview__identity-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.manager-team-preview__identity-text strong {
+  color: var(--dash-text-primary);
+}
+
+.manager-team-preview__identity-text small {
+  color: var(--dash-text-secondary);
+}
+
+@media (max-width: 1280px) {
+  .manager-team-main-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .manager-team-preview-card {
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 1024px) {
+  .manager-team-list-card,
+  .manager-team-preview-card {
+    min-height: auto;
+  }
+}

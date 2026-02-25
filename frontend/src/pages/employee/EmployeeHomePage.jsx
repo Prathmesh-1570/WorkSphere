@@ -9,6 +9,7 @@ import { getMyPayrolls } from '../../services/payrollService'
 import { getMyTasks } from '../../services/taskService'
 import { getEmployeeRequests } from '../../services/employeeRequestService'
 import { useApp } from '../../hooks/useApp'
+import { formatINR } from '../../utils/currency'
 
 function EmployeeHomePage() {
   const { auth } = useAuth()
@@ -105,7 +106,7 @@ function EmployeeHomePage() {
       </div>
 
       <div className="dash-grid dash-grid-3">
-        <DashboardStatCard title="Salary Snapshot" value={`$${payrollSnapshot.monthlyNet}`} icon={FiDollarSign} color="orange" />
+        <DashboardStatCard title="Salary Snapshot" value={formatINR(payrollSnapshot.monthlyNet)} icon={FiDollarSign} color="orange" />
         <DashboardStatCard title="Pending Requests" value={requestHistory.filter((item) => String(item.status).toLowerCase() === 'pending').length} icon={FiFileText} color="primary" />
         <DashboardStatCard title="Assigned Tasks" value={tasks.length} icon={FiCheckSquare} color="green" />
       </div>

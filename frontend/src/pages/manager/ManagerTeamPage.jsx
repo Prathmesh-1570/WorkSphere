@@ -4,8 +4,9 @@ import DataTable from '../../components/dashboard/DataTable'
 import Badge from '../../components/common/Badge'
 import Modal from '../../components/common/Modal'
 import DashboardStatCard from '../../components/dashboard/DashboardStatCard'
-import { FiUsers, FiBriefcase, FiTrendingUp, FiUserCheck } from 'react-icons/fi'
+import { FiUsers, FiBriefcase, FiTrendingUp, FiUserCheck, FiSearch } from 'react-icons/fi'
 import { addManagerTeamMember, getManagerTeam, getManagerTeamMember } from '../../services/managerService'
+import '../../styles/manager-team-page.css'
 
 function ManagerTeamPage() {
   const [team, setTeam] = useState([])
@@ -27,6 +28,21 @@ function ManagerTeamPage() {
   useEffect(() => {
     loadTeam()
   }, [])
+
+  useEffect(() => {
+    if (!team.length) {
+      setSelected(null)
+      return
+    }
+
+    if (!selected) {
+      setSelected(team[0])
+      return
+    }
+
+    const isStillInTeam = team.some((member) => String(member.id) === String(selected.id))
+    if (!isStillInTeam) setSelected(team[0])
+  }, [team, selected])
 
   const loadTeam = async () => {
     try {
@@ -140,8 +156,12 @@ function ManagerTeamPage() {
       label: 'Employee',
       sortable: true,
       render: (value, row) => (
-        <button className="dash-btn dash-btn-ghost" onClick={() => handleSelect(row)}>
-          {value}
+        <button
+          className={`manager-team-member-btn ${String(selected?.id) === String(row?.id) ? 'active' : ''}`}
+          onClick={() => handleSelect(row)}
+        >
+          <span className="manager-team-member-btn__name">{value || 'Unknown'}</span>
+          <span className="manager-team-member-btn__meta">{row.email || 'No email available'}</span>
         </button>
       )
     },
@@ -193,10 +213,10 @@ function ManagerTeamPage() {
 
   return (
     <DashboardLayout selectedPlan="all-in-one">
-      <div className="dash-page-header">
+      <div className="dash-page-header manager-team-header">
         <div>
           <h1 className="dash-page-title">Team Management</h1>
-          <p className="dash-page-subtitle">Track team members, availability, and role coverage in one view</p>
+          <p className="dash-page-subtitle">Modern team workspace with quick member preview, role visibility, and daily attendance context</p>
         </div>
         <div className="dash-page-actions">
           <button className="btn btn-primary" onClick={openAddModal}>Add Team Member</button>
@@ -219,29 +239,38 @@ function ManagerTeamPage() {
         <DashboardStatCard title="On Leave" value={stats.onLeaveCount} icon={FiTrendingUp} color="orange" />
       </div>
 
-      <div className="dash-card">
+      <div className="dash-card manager-team-toolbar-card">
         <div className="dash-card-header">
           <h3 className="dash-card-title">Search and filters</h3>
         </div>
-        <div className="toolbar">
-          <div>
-            <label htmlFor="team-search">Search</label>
-            <input id="team-search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search name, role, email" />
+        <div className="toolbar manager-team-toolbar">
+          <div className="manager-team-toolbar__search-wrap">
+            <label htmlFor="team-search">Search team members</label>
+            <div className="manager-team-toolbar__search-field">
+              <FiSearch />
+              <input id="team-search" value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search by name, role, phone or email" />
+            </div>
           </div>
         </div>
       </div>
 
-      <div className="dash-grid dash-grid-2">
-        <div className="dash-card">
+      <div className="dash-grid dash-grid-2 manager-team-main-grid">
+        <div className="dash-card manager-team-list-card">
           <div className="dash-card-header"><h3 className="dash-card-title">Team Members</h3></div>
           {loading ? <p>Loading team members...</p> : <DataTable columns={columns} data={rows} searchable={false} pageSize={8} />}
         </div>
 
-        <div className="dash-card">
-          <div className="dash-card-header"><h3 className="dash-card-title">Employee Profile Preview</h3></div>
+        <div className="dash-card manager-team-preview-card">
+          <div className="dash-card-header"><h3 className="dash-card-title">Current Employee Preview</h3></div>
           {selected ? (
-            <div className="list-stack">
-              <div className="list-item"><strong>{selected.name || 'Unknown'}</strong><small>{selected.employeeId || selected.id || 'No ID'}</small></div>
+            <div className="list-stack manager-team-preview">
+              <div className="manager-team-preview__identity">
+                <div className="manager-team-preview__avatar">{String(selected.name || 'U').charAt(0).toUpperCase()}</div>
+                <div className="manager-team-preview__identity-text">
+                  <strong>{selected.name || 'Unknown'}</strong>
+                  <small>{selected.role || selected.roleId || 'Employee'} • {selected.department || selected.departmentId || 'Unassigned'}</small>
+                </div>
+              </div>
               <div className="list-item"><span>Department</span><strong>{selected.department || selected.departmentId || 'Unassigned'}</strong></div>
               <div className="list-item"><span>Role</span><strong>{selected.role || selected.roleId || 'Employee'}</strong></div>
               <div className="list-item"><span>Email</span><strong>{selected.email || 'N/A'}</strong></div>
@@ -252,7 +281,7 @@ function ManagerTeamPage() {
               <div className="list-item"><small>Manager cannot edit employee salary or company settings.</small></div>
             </div>
           ) : (
-            <p>No employee selected.</p>
+            <p>Select a team member to view the current employee profile preview.</p>
           )}
         </div>
       </div>

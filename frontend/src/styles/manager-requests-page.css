@@ -1,0 +1,74 @@
+.manager-requests-header {
+  background: var(--dash-surface);
+  border: 1px solid var(--dash-border);
+  border-radius: var(--dash-radius);
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1rem;
+  box-shadow: var(--dash-shadow);
+}
+
+.manager-requests-summary-card,
+.manager-requests-filter-card,
+.manager-requests-table-card {
+  margin-bottom: 1rem;
+}
+
+.manager-requests-summary-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+}
+
+.manager-requests-chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.4rem 0.8rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border: 1px solid var(--dash-border);
+  color: var(--dash-text-primary);
+  background: var(--dash-bg);
+}
+
+.manager-requests-chip.is-pending {
+  color: var(--dash-warning);
+  border-color: rgba(245, 158, 11, 0.3);
+  background: rgba(245, 158, 11, 0.08);
+}
+
+.manager-requests-chip.is-assigned {
+  color: var(--dash-info);
+  border-color: rgba(59, 130, 246, 0.3);
+  background: rgba(59, 130, 246, 0.08);
+}
+
+.manager-requests-chip.is-completed {
+  color: var(--dash-success);
+  border-color: rgba(16, 185, 129, 0.3);
+  background: rgba(16, 185, 129, 0.08);
+}
+
+.manager-requests-toolbar {
+  align-items: end;
+}
+
+.manager-request-id {
+  font-weight: 600;
+  color: var(--dash-text-primary);
+}
+
+.manager-request-employee {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.manager-request-employee small {
+  color: var(--dash-text-secondary);
+  font-size: 12px;
+}
+
+.manager-requests-table-card {
+  margin-bottom: 0;
+}

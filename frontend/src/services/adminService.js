@@ -231,6 +231,18 @@ export async function getAttendanceReport(companyId) {
   return response.json()
 }
 
+export async function getAttendanceLogs(companyId) {
+  const response = await fetch(`${API_BASE_URL}/api/admin/attendance/logs`, {
+    headers: {
+      'Authorization': `Bearer ${localStorage.getItem('token')}`,
+      'X-Company-Id': companyId,
+      'X-Role': 'ADMIN'
+    }
+  })
+  if (!response.ok) throw new Error('Failed to fetch attendance logs')
+  return response.json()
+}
+
 // =======================
 // LEAVE MANAGEMENT
 // =======================

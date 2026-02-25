@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { FiBriefcase, FiGrid, FiStar, FiUsers, FiCheckCircle, FiUserPlus } from 'react-icons/fi'
 import DashboardLayout from '../../components/dashboard/DashboardLayout'
 import DataTable from '../../components/dashboard/DataTable'
 import Modal from '../../components/common/Modal'
@@ -39,6 +40,7 @@ export default function AdminEmployeesPage() {
   const [employeeSearch, setEmployeeSearch] = useState('')
   const [managerSearch, setManagerSearch] = useState('')
   const [departmentSearch, setDepartmentSearch] = useState('')
+  const [activePanel, setActivePanel] = useState('employees')
 
   const [feedback, setFeedback] = useState({ type: '', message: '' })
   const [saving, setSaving] = useState(false)
@@ -50,7 +52,8 @@ export default function AdminEmployeesPage() {
   const [employeeForm, setEmployeeForm] = useState({
     name: '',
     email: '',
-    department: '',
+    departmentId: '',
+    managerId: '',
     password: '',
     active: true
   })
@@ -105,6 +108,16 @@ export default function AdminEmployeesPage() {
     }
   }, [companyId])
 
+  const reloadManagers = async () => {
+    const managerRows = await getAdminManagers(companyId)
+    setManagers(Array.isArray(managerRows) ? managerRows : [])
+  }
+
+  const reloadEmployees = async () => {
+    const employeeRows = await getAdminEmployees(companyId)
+    setEmployees(Array.isArray(employeeRows) ? employeeRows : [])
+  }
+
   const managerNameById = useMemo(() => {
     const map = new Map()
     managers.forEach((manager) => {
@@ -114,6 +127,16 @@ export default function AdminEmployeesPage() {
     })
     return map
   }, [managers])
+
+  const departmentNameById = useMemo(() => {
+    const map = new Map()
+    departments.forEach((department) => {
+      if (department?.id) {
+        map.set(department.id, department.name || department.id)
+      }
+    })
+    return map
+  }, [departments])
 
   const filteredEmployees = useMemo(() => {
     const q = normalizeSearch(employeeSearch)
@@ -145,6 +168,18 @@ export default function AdminEmployeesPage() {
     })
   }, [departments, departmentSearch, managerNameById])
 
+  const activeEmployeesCount = useMemo(
+    () => employees.filter((row) => row.active !== false).length,
+    [employees]
+  )
+
+  const activeManagersCount = useMemo(
+    () => managers.filter((row) => row.active !== false).length,
+    [managers]
+  )
+
+  const activeWorkforceCount = activeEmployeesCount + activeManagersCount
+
   const closeModal = () => {
     setModalType('')
     setEditingId('')
@@ -157,7 +192,8 @@ export default function AdminEmployeesPage() {
       setEmployeeForm({
         name: row.name || '',
         email: row.email || '',
-        department: row.department || '',
+        departmentId: departments.find((department) => department.name === row.department)?.id || '',
+        managerId: row.managerId || '',
         password: '',
         active: row.active !== false
       })
@@ -166,7 +202,8 @@ export default function AdminEmployeesPage() {
       setEmployeeForm({
         name: '',
         email: '',
-        department: '',
+        departmentId: '',
+        managerId: '',
         password: '',
         active: true
       })
@@ -220,7 +257,7 @@ export default function AdminEmployeesPage() {
   }
 
   const saveEmployee = async () => {
-    if (!employeeForm.name.trim() || !employeeForm.email.trim() || !employeeForm.department) {
+    if (!employeeForm.name.trim() || !employeeForm.email.trim() || !employeeForm.departmentId) {
       setFeedback({ type: 'error', message: 'Employee name, email, and department are required.' })
       return
     }
@@ -234,7 +271,8 @@ export default function AdminEmployeesPage() {
       const payload = {
         name: employeeForm.name.trim(),
         email: employeeForm.email.trim(),
-        department: employeeForm.department,
+        department: employeeForm.departmentId,
+        managerId: employeeForm.managerId || departments.find((department) => department.id === employeeForm.departmentId)?.managerId || undefined,
         active: employeeForm.active,
         password: employeeForm.password || undefined
       }
@@ -242,10 +280,27 @@ export default function AdminEmployeesPage() {
       if (editingId) {
         const updated = await updateEmployee(companyId, editingId, payload)
         setEmployees((prev) => prev.map((row) => (row.id === editingId ? (updated || { ...row, ...payload }) : row)))
+        await reloadManagers()
         setFeedback({ type: 'success', message: 'Employee updated successfully.' })
       } else {
         const created = await createEmployee(companyId, payload)
         setEmployees((prev) => [created, ...prev])
+        const assignedManagerId = payload.managerId
+        if (assignedManagerId) {
+          setManagers((prev) => prev.map((manager) => {
+            if (manager.id !== assignedManagerId) return manager
+            const nextTeam = Array.isArray(manager.teamMemberIds) ? [...manager.teamMemberIds] : []
+            const createdEmployeeId = created?.employeeId || created?.id
+            if (createdEmployeeId && !nextTeam.includes(createdEmployeeId)) {
+              nextTeam.push(createdEmployeeId)
+            }
+            return {
+              ...manager,
+              teamMemberIds: nextTeam
+            }
+          }))
+        }
+        await reloadManagers()
         setFeedback({ type: 'success', message: 'Employee created successfully.' })
       }
       closeModal()
@@ -317,6 +372,9 @@ export default function AdminEmployeesPage() {
         const updated = await updateDepartment(companyId, editingId, payload)
         setDepartments((prev) => prev.map((row) => (row.id === editingId ? (updated || { ...row, ...payload }) : row)))
         setFeedback({ type: 'success', message: 'Department updated successfully.' })
+        // Auto-refresh manager and employees when department manager is assigned
+        await reloadManagers()
+        await reloadEmployees()
       } else {
         const created = await createDepartment(companyId, payload)
         setDepartments((prev) => [created, ...prev])
@@ -339,6 +397,7 @@ export default function AdminEmployeesPage() {
       setDeletingKey(`employee-${id}`)
       await deleteEmployee(companyId, id)
       setEmployees((prev) => prev.filter((row) => row.id !== id))
+      await reloadManagers()
       setFeedback({ type: 'success', message: 'Employee deleted successfully.' })
     } catch (error) {
       setFeedback({
@@ -388,6 +447,11 @@ export default function AdminEmployeesPage() {
     { key: 'name', label: 'Name', sortable: true },
     { key: 'email', label: 'Email', sortable: true },
     { key: 'department', label: 'Department', sortable: true },
+    {
+      key: 'managerId',
+      label: 'Manager',
+      render: (value) => managerNameById.get(value) || 'Unassigned'
+    },
     {
       key: 'active',
       label: 'Status',
@@ -478,84 +542,134 @@ export default function AdminEmployeesPage() {
   return (
     <DashboardLayout selectedPlan="all-in-one">
       <div className="dash-page-header">
-        <h1 className="dash-page-title">Employee Management</h1>
-        <p className="dash-page-subtitle">Manage employees, managers, and departments in one modern workspace</p>
+        <div>
+          <h1 className="dash-page-title">Employee Management</h1>
+          <p className="dash-page-subtitle">Manage employees, managers, and departments in one enhanced workspace</p>
+        </div>
       </div>
 
-      {feedback.message ? <div className="dash-card">{feedback.message}</div> : null}
+      {feedback.message ? <div className={`dash-card admin-employees-feedback ${feedback.type === 'error' ? 'is-error' : 'is-success'}`}>{feedback.message}</div> : null}
 
-      <div className="dash-grid dash-grid-4" style={{ marginBottom: '1rem' }}>
-        <div className="dash-stat-card">
+      <div className="dash-grid dash-grid-4 admin-employees-stats-grid">
+        <div className="dash-stat-card admin-employees-stat-card">
+          <div className="admin-employees-stat-icon"><FiUsers /></div>
           <p className="dash-stat-title">Total Employees</p>
           <p className="dash-stat-value">{employees.length}</p>
         </div>
-        <div className="dash-stat-card">
+        <div className="dash-stat-card admin-employees-stat-card">
+          <div className="admin-employees-stat-icon"><FiBriefcase /></div>
           <p className="dash-stat-title">Total Managers</p>
           <p className="dash-stat-value">{managers.length}</p>
         </div>
-        <div className="dash-stat-card">
+        <div className="dash-stat-card admin-employees-stat-card">
+          <div className="admin-employees-stat-icon"><FiGrid /></div>
           <p className="dash-stat-title">Departments</p>
           <p className="dash-stat-value">{departments.length}</p>
         </div>
-        <div className="dash-stat-card">
+        <div className="dash-stat-card admin-employees-stat-card">
+          <div className="admin-employees-stat-icon"><FiStar /></div>
           <p className="dash-stat-title">Active Workforce</p>
-          <p className="dash-stat-value">{employees.filter((row) => row.active !== false).length + managers.filter((row) => row.active !== false).length}</p>
+          <p className="dash-stat-value">{activeWorkforceCount}</p>
         </div>
       </div>
 
-      <div className="dash-card" style={{ marginBottom: '1rem' }}>
-        <div className="dash-card-header">
-          <h3 className="dash-card-title">Employees</h3>
-          <div className="dash-page-actions">
-            <div className="dash-table-search">
-              <input
-                className="dash-table-search-input"
-                value={employeeSearch}
-                onChange={(e) => setEmployeeSearch(e.target.value)}
-                placeholder="Search employees"
-              />
-            </div>
-            <button className="btn btn-primary" onClick={() => openEmployeeModal()}>Add Employee</button>
+      <div className="dash-card admin-employees-toolbar-card">
+        <div className="admin-employees-toolbar-row">
+          <div className="admin-employees-segmented" role="tablist" aria-label="Workforce sections">
+            <button
+              type="button"
+              className={`admin-segment-btn ${activePanel === 'employees' ? 'active' : ''}`}
+              onClick={() => setActivePanel('employees')}
+            >
+              Employees
+            </button>
+            <button
+              type="button"
+              className={`admin-segment-btn ${activePanel === 'managers' ? 'active' : ''}`}
+              onClick={() => setActivePanel('managers')}
+            >
+              Managers
+            </button>
+            <button
+              type="button"
+              className={`admin-segment-btn ${activePanel === 'departments' ? 'active' : ''}`}
+              onClick={() => setActivePanel('departments')}
+            >
+              Departments
+            </button>
+          </div>
+          <div className="admin-employees-quick-actions">
+            <button className="btn btn-primary" onClick={() => openEmployeeModal()}><FiUserPlus /> Add Employee</button>
+            <button className="btn btn-secondary" onClick={() => openManagerModal()}>Add Manager</button>
+            <button className="btn btn-secondary" onClick={() => openDepartmentModal()}>Add Department</button>
           </div>
         </div>
-        {loading ? <p>Loading employees...</p> : <DataTable columns={employeeColumns} data={filteredEmployees} searchable={false} />}
+        <div className="admin-employees-toolbar-meta">
+          <span className="admin-employees-meta-pill"><FiCheckCircle /> Active Employees: {activeEmployeesCount}</span>
+          <span className="admin-employees-meta-pill"><FiBriefcase /> Active Managers: {activeManagersCount}</span>
+          <span className="admin-employees-meta-pill"><FiGrid /> Departments: {departments.length}</span>
+        </div>
       </div>
 
-      <div className="dash-card" style={{ marginBottom: '1rem' }}>
-        <div className="dash-card-header">
-          <h3 className="dash-card-title">Managers</h3>
-          <div className="dash-page-actions">
-            <div className="dash-table-search">
-              <input
-                className="dash-table-search-input"
-                value={managerSearch}
-                onChange={(e) => setManagerSearch(e.target.value)}
-                placeholder="Search managers"
-              />
+      {activePanel === 'employees' && (
+        <div className="dash-card admin-employees-card">
+          <div className="dash-card-header">
+            <h3 className="dash-card-title">Employees <span className="admin-count-chip">{filteredEmployees.length}</span></h3>
+            <div className="dash-page-actions">
+              <div className="dash-table-search">
+                <input
+                  className="dash-table-search-input"
+                  value={employeeSearch}
+                  onChange={(e) => setEmployeeSearch(e.target.value)}
+                  placeholder="Search employees"
+                />
+              </div>
+              <button className="btn btn-primary" onClick={() => openEmployeeModal()}>Add Employee</button>
             </div>
-            <button className="btn btn-primary" onClick={() => openManagerModal()}>Add Manager</button>
           </div>
+          {loading ? <p>Loading employees...</p> : <DataTable columns={employeeColumns} data={filteredEmployees} searchable={false} />}
         </div>
-        {loading ? <p>Loading managers...</p> : <DataTable columns={managerColumns} data={filteredManagers} searchable={false} />}
-      </div>
+      )}
 
-      <div className="dash-card">
-        <div className="dash-card-header">
-          <h3 className="dash-card-title">Departments</h3>
-          <div className="dash-page-actions">
-            <div className="dash-table-search">
-              <input
-                className="dash-table-search-input"
-                value={departmentSearch}
-                onChange={(e) => setDepartmentSearch(e.target.value)}
-                placeholder="Search departments"
-              />
+      {activePanel === 'managers' && (
+        <div className="dash-card admin-employees-card">
+          <div className="dash-card-header">
+            <h3 className="dash-card-title">Managers <span className="admin-count-chip">{filteredManagers.length}</span></h3>
+            <div className="dash-page-actions">
+              <div className="dash-table-search">
+                <input
+                  className="dash-table-search-input"
+                  value={managerSearch}
+                  onChange={(e) => setManagerSearch(e.target.value)}
+                  placeholder="Search managers"
+                />
+              </div>
+              <button className="btn btn-primary" onClick={() => openManagerModal()}>Add Manager</button>
             </div>
-            <button className="btn btn-primary" onClick={() => openDepartmentModal()}>Add Department</button>
           </div>
+          {loading ? <p>Loading managers...</p> : <DataTable columns={managerColumns} data={filteredManagers} searchable={false} />}
         </div>
-        {loading ? <p>Loading departments...</p> : <DataTable columns={departmentColumns} data={filteredDepartments} searchable={false} />}
-      </div>
+      )}
+
+      {activePanel === 'departments' && (
+        <div className="dash-card admin-employees-card">
+          <div className="dash-card-header">
+            <h3 className="dash-card-title">Departments <span className="admin-count-chip">{filteredDepartments.length}</span></h3>
+            <div className="dash-page-actions">
+              <div className="dash-table-search">
+                <input
+                  className="dash-table-search-input"
+                  value={departmentSearch}
+                  onChange={(e) => setDepartmentSearch(e.target.value)}
+                  placeholder="Search departments"
+                />
+              </div>
+              <button className="btn btn-primary" onClick={() => openDepartmentModal()}>Add Department</button>
+            </div>
+          </div>
+          {loading ? <p>Loading departments...</p> : <DataTable columns={departmentColumns} data={filteredDepartments} searchable={false} />}
+        </div>
+      )}
 
       <Modal
         isOpen={modalType === 'employee'}
@@ -573,11 +687,22 @@ export default function AdminEmployeesPage() {
           </div>
           <div className="form-field">
             <label htmlFor="employee-department">Department</label>
-            <select id="employee-department" value={employeeForm.department} onChange={(e) => setEmployeeForm((prev) => ({ ...prev, department: e.target.value }))}>
+            <select id="employee-department" value={employeeForm.departmentId} onChange={(e) => setEmployeeForm((prev) => ({ ...prev, departmentId: e.target.value }))}>
               <option value="">Select department</option>
               {departments.map((department) => (
-                <option key={department.id} value={department.name}>{department.name}</option>
+                <option key={department.id} value={department.id}>{department.name}</option>
               ))}
+            </select>
+          </div>
+          <div className="form-field">
+            <label htmlFor="employee-manager">Reporting Manager</label>
+            <select id="employee-manager" value={employeeForm.managerId} onChange={(e) => setEmployeeForm((prev) => ({ ...prev, managerId: e.target.value }))}>
+              <option value="">Auto (from department)</option>
+              {managers
+                .filter((manager) => !employeeForm.departmentId || manager.department === departmentNameById.get(employeeForm.departmentId) || manager.department === employeeForm.departmentId)
+                .map((manager) => (
+                  <option key={manager.id} value={manager.id}>{manager.name || manager.email}</option>
+                ))}
             </select>
           </div>
           <div className="form-field">

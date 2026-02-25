@@ -3,6 +3,7 @@ import DashboardLayout from '../../components/dashboard/DashboardLayout'
 import DataTable from '../../components/dashboard/DataTable'
 import ExportButtons from '../../components/dashboard/ExportButtons'
 import { getAdminEmployees, getPayrollReport } from '../../services/adminService'
+import { formatINR } from '../../utils/currency'
 
 function PayslipsPage() {
   const [payslipRows, setPayslipRows] = useState([])
@@ -64,13 +65,13 @@ function PayslipsPage() {
       key: 'grossPay',
       label: 'Gross Pay',
       sortable: true,
-      render: (value) => `$${Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+      render: (value) => formatINR(value)
     },
     {
       key: 'netPay',
       label: 'Net Pay',
       sortable: true,
-      render: (value) => `$${Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+      render: (value) => formatINR(value)
     },
     {
       key: 'status',

@@ -28,6 +28,7 @@ import AdminManagersPage from './pages/admin/AdminManagersPage'
 import AdminDepartmentsPage from './pages/admin/AdminDepartmentsPage'
 import AdminAttendancePage from './pages/admin/AdminAttendancePage'
 import AdminLeavePage from './pages/admin/AdminLeavePage'
+import AdminHolidayPage from './pages/admin/AdminHolidayPage'
 import AdminPayrollPage from './pages/admin/AdminPayrollPage'
 import AdminTasksPage from './pages/admin/AdminTasksPage'
 import AdminRequestsPage from './pages/admin/AdminRequestsPage'
@@ -38,6 +39,7 @@ import AdminMessagesPage from './pages/admin/AdminMessagesPage'
 import AdminSubscriptionPage from './pages/admin/AdminSubscriptionPage'
 import AdminCompanySettingsPage from './pages/admin/AdminCompanySettingsPage'
 import AdminSettingsPage from './pages/admin/AdminSettingsPage'
+import AdminProfilePage from './pages/admin/AdminProfilePage'
 import MyProfilePage from './pages/employee/MyProfilePage'
 import EmployeeAttendancePage from './pages/employee/AttendancePage'
 import EmployeeLeavePage from './pages/employee/LeavePage'
@@ -59,6 +61,7 @@ import AnalyticsPage from './pages/analytics/AnalyticsPage'
 import ScheduleCalendarPage from './pages/scheduling/ScheduleCalendarPage'
 import ShiftsPage from './pages/scheduling/ShiftsPage'
 import AvailabilityPage from './pages/scheduling/AvailabilityPage'
+import ShiftRosterPage from './pages/scheduling/ShiftRosterPage'
 import PayrollRunsPage from './pages/payroll/PayrollRunsPage'
 import ApprovalsPage from './pages/payroll/ApprovalsPage'
 import EmployeeSalariesPage from './pages/payroll/EmployeeSalariesPage'
@@ -182,6 +185,22 @@ function App() {
           }
         />
         <Route
+          path="admin/holidays"
+          element={
+            <RoleRoute allowedRoles={[ROLE_IDS.ADMIN]}>
+              <AdminHolidayPage />
+            </RoleRoute>
+          }
+        />
+        <Route
+          path="admin/shift-roster"
+          element={
+            <RoleRoute allowedRoles={[ROLE_IDS.ADMIN]}>
+              <ShiftRosterPage />
+            </RoleRoute>
+          }
+        />
+        <Route
           path="admin/payroll"
           element={
             <RoleRoute allowedRoles={[ROLE_IDS.ADMIN]}>
@@ -242,7 +261,7 @@ function App() {
           path="admin/notifications"
           element={
             <RoleRoute allowedRoles={[ROLE_IDS.ADMIN]}>
-              <AdminAnnouncementsPage />
+              <NotificationPage />
             </RoleRoute>
           }
         />
@@ -274,7 +293,7 @@ function App() {
           path="admin/profile"
           element={
             <RoleRoute allowedRoles={[ROLE_IDS.ADMIN]}>
-              <AdminSettingsPage />
+              <AdminProfilePage />
             </RoleRoute>
           }
         />
@@ -307,6 +326,14 @@ function App() {
           element={
             <RoleRoute allowedRoles={[ROLE_IDS.MANAGER]}>
               <ManagerLeaveApprovalsPage />
+            </RoleRoute>
+          }
+        />
+        <Route
+          path="manager/shift-roster"
+          element={
+            <RoleRoute allowedRoles={[ROLE_IDS.MANAGER]}>
+              <ShiftRosterPage />
             </RoleRoute>
           }
         />
@@ -366,6 +393,14 @@ function App() {
             </RoleRoute>
           }
         />
+        <Route
+          path="manager/notifications"
+          element={
+            <RoleRoute allowedRoles={[ROLE_IDS.MANAGER]}>
+              <NotificationPage />
+            </RoleRoute>
+          }
+        />
         <Route path="manager/documents" element={<Navigate to="/dash/manager" replace />} />
         <Route
           path="manager/profile"
@@ -416,6 +451,14 @@ function App() {
           }
         />
         <Route
+          path="employee/shift-roster"
+          element={
+            <RoleRoute allowedRoles={[ROLE_IDS.EMPLOYEE]}>
+              <ShiftRosterPage />
+            </RoleRoute>
+          }
+        />
+        <Route
           path="employee/payroll"
           element={
             <RoleRoute allowedRoles={[ROLE_IDS.EMPLOYEE]}>
@@ -460,6 +503,14 @@ function App() {
           element={
             <RoleRoute allowedRoles={[ROLE_IDS.EMPLOYEE]}>
               <EmployeeMessagesPage />
+            </RoleRoute>
+          }
+        />
+        <Route
+          path="employee/notifications"
+          element={
+            <RoleRoute allowedRoles={[ROLE_IDS.EMPLOYEE]}>
+              <NotificationPage />
             </RoleRoute>
           }
         />

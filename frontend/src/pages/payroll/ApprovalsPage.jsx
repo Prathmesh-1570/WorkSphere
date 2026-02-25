@@ -4,6 +4,7 @@ import DataTable from '../../components/dashboard/DataTable'
 import ExportButtons from '../../components/dashboard/ExportButtons'
 import { getPayrollReport } from '../../services/adminService'
 import { useApp } from '../../hooks/useApp'
+import { formatINR } from '../../utils/currency'
 
 function ApprovalsPage() {
   const { employees } = useApp()
@@ -58,13 +59,13 @@ function ApprovalsPage() {
       key: 'grossPay',
       label: 'Gross Pay',
       sortable: true,
-      render: (value) => `$${Number(value).toFixed(2)}`
+      render: (value) => formatINR(value)
     },
     {
       key: 'netPay',
       label: 'Net Pay',
       sortable: true,
-      render: (value) => `$${Number(value).toFixed(2)}`
+      render: (value) => formatINR(value)
     },
     {
       key: 'status',

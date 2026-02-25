@@ -1,0 +1,370 @@
+/* Manager Tasks Page Styling */
+
+.manager-tasks-container {
+  animation: fadeInUp 0.6s ease-out;
+}
+
+.manager-tasks-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: var(--radius-lg);
+  padding: 32px;
+  margin-bottom: 32px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  animation: slideInDown 0.3s ease-out;
+}
+
+.manager-tasks-header .dash-page-title {
+  color: #1f2937;
+  margin-bottom: 8px;
+}
+
+.manager-tasks-header .dash-page-subtitle {
+  color: #6b7280;
+}
+
+.manager-tasks-form-card {
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  margin-bottom: 24px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  animation: slideInDown 0.3s ease-out;
+}
+
+.form-title {
+  font-size: 20px;
+  font-weight: 700;
+  margin-bottom: 24px;
+  color: #1f2937;
+  letter-spacing: -0.5px;
+}
+
+.task-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.form-group label {
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 10px;
+  color: #374151;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.form-input {
+  padding: 12px 14px;
+  border: 2px solid #e5e7eb;
+  border-radius: var(--radius-md);
+  background: #ffffff;
+  color: #1f2937;
+  font-size: 15px;
+  transition: all 0.3s ease;
+  font-family: inherit;
+  resize: vertical;
+}
+
+.form-input::placeholder {
+  color: #9ca3af;
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: #6366f1;
+  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+  background: #ffffff;
+}
+
+.form-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+  margin-top: 12px;
+  padding-top: 16px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.btn-save {
+  padding: 10px 24px;
+  background: linear-gradient(135deg, #6366f1, #818cf8);
+  color: white;
+  border: none;
+  border-radius: var(--radius-md);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+}
+
+.btn-save:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px rgba(99, 102, 241, 0.4);
+}
+
+.btn-save:active {
+  transform: translateY(0);
+}
+
+.btn-cancel {
+  padding: 10px 24px;
+  background: #f3f4f6;
+  color: #374151;
+  border: 1px solid #e5e7eb;
+  border-radius: var(--radius-md);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.btn-cancel:hover {
+  background: #e5e7eb;
+  border-color: #d1d5db;
+}
+
+.alert {
+  padding: 16px 20px;
+  border-radius: var(--radius-md);
+  margin-bottom: 20px;
+  font-size: 15px;
+  animation: slideInDown 0.3s ease-out;
+}
+
+.alert-success {
+  background: #d1fae5;
+  color: #065f46;
+  border: 1px solid #a7f3d0;
+}
+
+.alert-error {
+  background: #fee2e2;
+  color: #7f1d1d;
+  border: 1px solid #fecaca;
+}
+
+.manager-tasks-filter-card {
+  margin-bottom: 24px;
+}
+
+.filter-toolbar {
+  padding: 20px;
+}
+
+.filter-group {
+  display: flex;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.filter-group label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #374151;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+.filter-select {
+  padding: 10px 13px;
+  border: 2px solid #e5e7eb;
+  border-radius: var(--radius-md);
+  background: white;
+  color: #1f2937;
+  font-size: 15px;
+  transition: all 0.3s ease;
+  min-width: 180px;
+}
+
+.filter-select:focus {
+  outline: none;
+  border-color: #6366f1;
+  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.1);
+}
+
+.manager-tasks-list-card {
+  margin-bottom: 24px;
+}
+
+.manager-tasks-list-card .dash-card-title {
+  margin-bottom: 20px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #1f2937;
+}
+
+.task-cell-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.task-cell-main strong {
+  color: #1f2937;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.task-cell-main small {
+  color: #6b7280;
+  font-size: 13px;
+}
+
+.task-deadline-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.task-deadline-cell strong {
+  color: #1f2937;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.task-deadline-cell small {
+  color: #9ca3af;
+  font-size: 13px;
+}
+
+.task-updated-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.task-updated-cell strong {
+  color: #1f2937;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.task-updated-cell small {
+  color: #9ca3af;
+  font-size: 13px;
+}
+
+.text-center {
+  text-align: center;
+}
+
+.text-muted {
+  color: #9ca3af;
+  padding: 40px 20px;
+}
+
+/* Responsive Design */
+
+@media (max-width: 1024px) {
+  .manager-tasks-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+  }
+
+  .manager-tasks-header button {
+    align-self: flex-start;
+  }
+
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .filter-toolbar {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .filter-group {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .filter-select {
+    width: 100%;
+    min-width: auto;
+  }
+}
+
+@media (max-width: 768px) {
+  .manager-tasks-header {
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+
+  .manager-tasks-form-card {
+    padding: 20px;
+    margin-bottom: 20px;
+  }
+
+  .form-title {
+    font-size: 18px;
+    margin-bottom: 16px;
+  }
+
+  .task-form {
+    gap: 16px;
+  }
+
+  .form-row {
+    gap: 16px;
+  }
+
+  .form-actions {
+    flex-direction: column;
+  }
+
+  .btn-save,
+  .btn-cancel {
+    width: 100%;
+  }
+
+  .filter-toolbar {
+    padding: 16px;
+  }
+
+  .manager-tasks-list-card {
+    overflow-x: auto;
+  }
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideInDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

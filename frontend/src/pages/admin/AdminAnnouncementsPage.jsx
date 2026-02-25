@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react'
 import DashboardLayout from '../../components/dashboard/DashboardLayout'
 import Modal from '../../components/common/Modal'
 import Badge from '../../components/common/Badge'
+import { FiBell, FiSearch, FiAlertCircle, FiMessageSquare } from 'react-icons/fi'
 import { createAnnouncement, deleteAnnouncement, getAnnouncements, updateAnnouncement } from '../../services/adminService'
 import { useAuth } from '../../hooks/useAuth'
 
@@ -59,6 +60,19 @@ export default function AdminAnnouncementsPage() {
       return matchesCategory && matchesSearch
     })
   }, [announcements, activeCategory, searchTerm])
+
+  const summary = useMemo(() => {
+    const urgentCount = announcements.filter((ann) => ann.category === 'Urgent').length
+    const policyCount = announcements.filter((ann) => ann.category === 'Policy').length
+    const systemCount = announcements.filter((ann) => ann.category === 'System').length
+    return {
+      total: announcements.length,
+      urgentCount,
+      policyCount,
+      systemCount,
+      filtered: filteredAnnouncements.length
+    }
+  }, [announcements, filteredAnnouncements.length])
 
   const handleOpenModal = (ann = null) => {
     setFeedback({ type: '', message: '' })
@@ -156,51 +170,79 @@ export default function AdminAnnouncementsPage() {
     <DashboardLayout selectedPlan="all-in-one">
       <div className="dash-page-header">
         <div>
-          <h1 className="dash-page-title">Notifications</h1>
-          <p className="dash-page-subtitle">Post and manage company-wide notifications</p>
+          <h1 className="dash-page-title">Announcements</h1>
+          <p className="dash-page-subtitle">Post and manage company-wide communications from one enhanced workspace</p>
         </div>
         <div className="dash-page-actions">
-          <button className="btn btn-primary" onClick={() => handleOpenModal()}>Post Notification</button>
+          <button className="btn btn-primary" onClick={() => handleOpenModal()}>
+            <FiBell /> Post Announcement
+          </button>
         </div>
       </div>
 
-      {feedback.message ? <div className="dash-card">{feedback.message}</div> : null}
+      {feedback.message ? <div className={`dash-card admin-announcements-feedback ${feedback.type === 'error' ? 'is-error' : 'is-success'}`}>{feedback.message}</div> : null}
 
-      <div className="dash-card">
+      <div className="dash-grid dash-grid-4 admin-announcements-stats-grid">
+        <div className="dash-stat-card admin-announcements-stat-card">
+          <div className="admin-announcements-stat-icon"><FiBell /></div>
+          <p className="dash-stat-title">Total Announcements</p>
+          <p className="dash-stat-value">{summary.total}</p>
+        </div>
+        <div className="dash-stat-card admin-announcements-stat-card">
+          <div className="admin-announcements-stat-icon"><FiAlertCircle /></div>
+          <p className="dash-stat-title">Urgent</p>
+          <p className="dash-stat-value">{summary.urgentCount}</p>
+        </div>
+        <div className="dash-stat-card admin-announcements-stat-card">
+          <div className="admin-announcements-stat-icon"><FiMessageSquare /></div>
+          <p className="dash-stat-title">Policy + System</p>
+          <p className="dash-stat-value">{summary.policyCount + summary.systemCount}</p>
+        </div>
+        <div className="dash-stat-card admin-announcements-stat-card">
+          <div className="admin-announcements-stat-icon"><FiSearch /></div>
+          <p className="dash-stat-title">Filtered Results</p>
+          <p className="dash-stat-value">{summary.filtered}</p>
+        </div>
+      </div>
+
+      <div className="dash-card admin-announcements-toolbar-card">
         <div className="dash-card-header">
-          <h3 className="dash-card-title">Notification Center</h3>
+          <h3 className="dash-card-title">Announcement Center</h3>
           <div className="dash-page-actions">
             <div className="dash-table-search">
+              <FiSearch className="dash-search-icon" />
               <input
                 className="dash-table-search-input"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                placeholder="Search notifications"
+                placeholder="Search announcements"
               />
             </div>
           </div>
         </div>
 
-        <div className="inline-actions" style={{ marginBottom: '1rem' }}>
+        <div className="admin-announcements-category-row">
           {categories.map((category) => (
             <button
               key={category}
-              className={`btn ${activeCategory === category ? 'btn-primary' : 'btn-ghost'}`}
+              className={`admin-announcements-category-btn ${activeCategory === category ? 'active' : ''}`}
               onClick={() => setActiveCategory(category)}
             >
               {category}
             </button>
           ))}
         </div>
+      </div>
 
+      <div className="dash-card admin-announcements-list-card">
         {loading ? (
-          <p>Loading notifications...</p>
+          <p>Loading announcements...</p>
         ) : filteredAnnouncements.length === 0 ? (
-          <p>No notifications found.</p>
+          <p>No announcements found.</p>
         ) : (
-          <div className="announcement-list">
+          <div className="admin-announcements-list">
             {filteredAnnouncements.map((ann) => (
-              <div key={ann.id} className="dash-card announcement-card">
+              <div key={ann.id} className="dash-card admin-announcement-item-card">
                 <div className="dash-card-header">
                   <div>
                     <h3 className="dash-card-title">{ann.title}</h3>
@@ -209,7 +251,7 @@ export default function AdminAnnouncementsPage() {
                   <Badge text={ann.category || 'General'} type={getCategoryColor(ann.category)} />
                 </div>
                 <p>{ann.message}</p>
-                <div className="inline-actions" style={{ marginTop: '1rem' }}>
+                <div className="inline-actions admin-announcement-actions-row">
                   <button className="btn btn-secondary" onClick={() => handleOpenModal(ann)}>Edit</button>
                   <button className="btn btn-danger" onClick={() => handleDelete(ann.id)} disabled={deletingId === ann.id}>
                     {deletingId === ann.id ? 'Deleting...' : 'Delete'}
@@ -221,7 +263,7 @@ export default function AdminAnnouncementsPage() {
         )}
       </div>
 
-      <Modal isOpen={showModal} onClose={handleCloseModal} title={editingId ? 'Edit Notification' : 'Post Notification'}>
+      <Modal isOpen={showModal} onClose={handleCloseModal} title={editingId ? 'Edit Announcement' : 'Post Announcement'}>
         <div className="form-grid">
           <div className="form-field">
             <label htmlFor="notification-title">Title</label>

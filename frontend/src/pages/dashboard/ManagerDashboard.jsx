@@ -4,6 +4,7 @@ import DashboardStatCard from '../../components/dashboard/DashboardStatCard'
 import DataTable from '../../components/dashboard/DataTable'
 import { useNavigate } from 'react-router-dom'
 import { FiCalendar, FiUsers, FiClock, FiTrendingUp, FiCheckCircle, FiLogIn, FiLogOut, FiClipboard } from 'react-icons/fi'
+import { useAuth } from '../../hooks/useAuth'
 import {
   getDashboardStats,
   getManagerTeam,
@@ -15,6 +16,7 @@ import { checkIn, checkOut, getTodayAttendance } from '../../services/attendance
 
 function ManagerDashboard() {
   const navigate = useNavigate()
+  const { auth } = useAuth()
   const [loading, setLoading] = useState(true)
   const [attendanceLoading, setAttendanceLoading] = useState(false)
   const [error, setError] = useState(null)
@@ -107,6 +109,87 @@ function ManagerDashboard() {
     [requests]
   )
 
+  const managerName = auth?.user?.name || 'Manager'
+  const managerEmail = auth?.user?.email || 'No email available'
+  const managerDepartment = auth?.user?.department || auth?.user?.departmentId || 'Operations'
+  const managerRole = auth?.user?.role || 'MANAGER'
+  const managerProfileImage = useMemo(() => {
+    const user = auth?.user || {}
+    const direct = user.profileImage || user.avatarUrl || user.photoUrl || ''
+    if (direct) return direct
+
+    const managerPhotoKey = `worksphere_manager_profile_photo_${user.id || user.email || 'manager'}`
+    try {
+      return localStorage.getItem(managerPhotoKey) || ''
+    } catch {
+      return ''
+    }
+  }, [auth?.user])
+
+  const getInitials = (name) => {
+    const chunks = String(name || '').trim().split(/\s+/).filter(Boolean)
+    if (chunks.length === 0) return 'M'
+    if (chunks.length === 1) return chunks[0].slice(0, 1).toUpperCase()
+    return `${chunks[0].slice(0, 1)}${chunks[1].slice(0, 1)}`.toUpperCase()
+  }
+
+  const formatAttendanceTime = (timeValue) => {
+    if (!timeValue) return '—'
+    const raw = String(timeValue)
+
+    const formatToHHmm = (hours, minutes) => {
+      const hh = String(hours).padStart(2, '0')
+      const mm = String(minutes).padStart(2, '0')
+      return `${hh}:${mm}`
+    }
+
+    if (/^\d{1,2}:\d{2}(:\d{2})?$/.test(raw)) {
+      const [hours, minutes] = raw.split(':')
+      return formatToHHmm(hours, minutes)
+    }
+
+    const timeMatch = raw.match(/(\d{1,2}):(\d{2})/)
+    if (timeMatch) {
+      return formatToHHmm(timeMatch[1], timeMatch[2])
+    }
+
+    const parsed = new Date(timeValue)
+    if (Number.isNaN(parsed.getTime())) return '—'
+    return formatToHHmm(parsed.getHours(), parsed.getMinutes())
+  }
+
+  const hasCheckedIn = Boolean(todayAttendance?.checkIn)
+  const hasCheckedOut = Boolean(todayAttendance?.checkOut)
+  const canCheckOut = hasCheckedIn && !hasCheckedOut
+
+  const attendanceActionText = hasCheckedOut
+    ? 'Checked Out'
+    : canCheckOut
+      ? (attendanceLoading ? 'Checking Out...' : 'Check Out')
+      : (attendanceLoading ? 'Checking In...' : 'Check In')
+
+  const attendanceActionIcon = canCheckOut ? FiLogOut : FiLogIn
+  const AttendanceActionIcon = attendanceActionIcon
+  const attendanceActionTime = hasCheckedOut
+    ? formatAttendanceTime(todayAttendance?.checkOut)
+    : hasCheckedIn
+      ? formatAttendanceTime(todayAttendance?.checkIn)
+      : 'Not available'
+  const attendanceStatusText = hasCheckedOut
+    ? 'Checked Out'
+    : hasCheckedIn
+      ? 'Checked In'
+      : 'Not Checked In'
+
+  const handleAttendanceToggle = async () => {
+    if (hasCheckedOut || attendanceLoading) return
+    if (canCheckOut) {
+      await handleCheckOut()
+      return
+    }
+    await handleCheckIn()
+  }
+
   const recentTasks = useMemo(
     () => tasks.slice(0, 8).map((item) => ({
       id: item.id,
@@ -146,9 +229,6 @@ function ManagerDashboard() {
   if (loading) {
     return (
       <DashboardLayout selectedPlan="all-in-one">
-        <div className="dash-page-header">
-          <h1 className="dash-page-title">Manager Dashboard</h1>
-        </div>
         <div className="dash-card">
           <p>Loading dashboard...</p>
         </div>
@@ -158,21 +238,77 @@ function ManagerDashboard() {
 
   return (
     <DashboardLayout selectedPlan="all-in-one">
-      <div className="dash-page-header">
-        <div>
-          <h1 className="dash-page-title">Manager Dashboard</h1>
-          <p className="dash-page-subtitle">Live team performance, approvals, requests, and today attendance controls</p>
+      <div className="dash-card manager-dashboard-profile-card manager-dashboard-profile-card-long">
+        <div className="manager-dashboard-profile-top">
+          {managerProfileImage ? (
+            <img src={managerProfileImage} alt="Manager profile" className="manager-dashboard-avatar manager-dashboard-avatar-image" />
+          ) : (
+            <div className="manager-dashboard-avatar">{getInitials(managerName)}</div>
+          )}
+          <div className="manager-dashboard-profile-meta">
+            <h3>{managerName}</h3>
+            <p>{managerEmail}</p>
+            <span>{managerDepartment} • {managerRole}</span>
+          </div>
+          <div className="dash-page-actions manager-dashboard-quick-actions">
+            <button className="dash-btn dash-btn-secondary" onClick={() => navigate('/dash/manager/team')}>
+              <FiUsers /> Team
+            </button>
+            <button className="dash-btn dash-btn-secondary" onClick={() => navigate('/dash/manager/leave')}>
+              <FiCalendar /> Leave Queue
+            </button>
+            <button className="dash-btn dash-btn-primary" onClick={() => navigate('/dash/manager/tasks')}>
+              <FiClipboard /> Tasks
+            </button>
+          </div>
         </div>
-        <div className="dash-page-actions">
-          <button className="dash-btn dash-btn-secondary" onClick={() => navigate('/dash/manager/team')}>
-            <FiUsers /> Team
+        <div className="manager-dashboard-profile-stats">
+          <div className="manager-dashboard-profile-stat">
+            <span>Status</span>
+            <strong>{attendanceStatusText}</strong>
+          </div>
+          <div className="manager-dashboard-profile-stat">
+            <span>Timestamp</span>
+            <strong>{attendanceActionTime}</strong>
+          </div>
+          <div className="manager-dashboard-profile-stat">
+            <span>Pending Leaves</span>
+            <strong>{pendingLeaves.length}</strong>
+          </div>
+        </div>
+        <div className="manager-dashboard-attendance-area">
+          <button
+            className={`dash-btn manager-dashboard-attendance-toggle ${canCheckOut ? 'is-checkout' : 'is-checkin'}`}
+            onClick={handleAttendanceToggle}
+            disabled={attendanceLoading || hasCheckedOut}
+          >
+            <AttendanceActionIcon /> {attendanceActionText}
           </button>
-          <button className="dash-btn dash-btn-secondary" onClick={() => navigate('/dash/manager/leave')}>
-            <FiCalendar /> Leave Queue
-          </button>
-          <button className="dash-btn dash-btn-primary" onClick={() => navigate('/dash/manager/tasks')}>
-            <FiClipboard /> Tasks
-          </button>
+          <span className="manager-dashboard-attendance-note">Last action time: {attendanceActionTime}</span>
+        </div>
+      </div>
+
+      <div className="dash-card manager-dashboard-section-card">
+        <div className="dash-card-header">
+          <h3 className="dash-card-title">Pending Actions</h3>
+        </div>
+        <div className="manager-dashboard-list">
+          <div className="manager-dashboard-list-item">
+            <span>Pending Leave Approvals</span>
+            <strong>{pendingLeaves.length}</strong>
+          </div>
+          <div className="manager-dashboard-list-item">
+            <span>Pending Requests</span>
+            <strong>{pendingRequestCount}</strong>
+          </div>
+          <div className="manager-dashboard-list-item">
+            <span>Total Tasks</span>
+            <strong>{tasks.length}</strong>
+          </div>
+          <div className="manager-dashboard-list-item">
+            <span>Open Tasks</span>
+            <strong>{activeTasks}</strong>
+          </div>
         </div>
       </div>
 
@@ -188,89 +324,27 @@ function ManagerDashboard() {
         </div>
       )}
 
-      <div className="dash-grid dash-grid-4">
+      <div className="dash-grid dash-grid-4 manager-dashboard-stat-grid">
         <DashboardStatCard title="Team Members" value={stats?.totalTeam || team.length} icon={FiUsers} color="primary" />
         <DashboardStatCard title="Present Today" value={`${stats?.presentToday || 0}/${stats?.totalTeam || team.length || 0}`} icon={FiCheckCircle} color="green" />
         <DashboardStatCard title="Active Tasks" value={stats?.activeTasks || activeTasks} icon={FiClock} color="blue" />
         <DashboardStatCard title="Avg Performance" value={`${stats?.avgPerformanceScore || 0}%`} icon={FiTrendingUp} color="orange" />
       </div>
 
-      <div className="dash-grid dash-grid-2">
-        <div className="dash-card">
+      <div className="dash-grid dash-grid-2 manager-dashboard-content-grid">
+        <div className="dash-card manager-dashboard-section-card manager-dashboard-table-card">
           <div className="dash-card-header">
-            <h3 className="dash-card-title">Today Attendance</h3>
+            <h3 className="dash-card-title">Team Snapshot</h3>
           </div>
-          <div className="dash-grid dash-grid-3 manager-dashboard-attendance-grid">
-            <div className="dash-summary-card">
-              <h4 className="dash-summary-title">Status</h4>
-              <p className="dash-summary-value">{todayAttendance?.status || 'Not Checked In'}</p>
-              <span className="dash-summary-label">Current state</span>
-            </div>
-            <div className="dash-summary-card">
-              <h4 className="dash-summary-title">Check-In</h4>
-              <p className="dash-summary-value">{todayAttendance?.checkIn || '-'}</p>
-              <span className="dash-summary-label">Today</span>
-            </div>
-            <div className="dash-summary-card">
-              <h4 className="dash-summary-title">Check-Out</h4>
-              <p className="dash-summary-value">{todayAttendance?.checkOut || '-'}</p>
-              <span className="dash-summary-label">Today</span>
-            </div>
-          </div>
-          <div className="dash-page-actions manager-dashboard-attendance-actions">
-            <button
-              className="dash-btn dash-btn-primary"
-              onClick={handleCheckIn}
-              disabled={attendanceLoading || Boolean(todayAttendance?.checkIn)}
-            >
-              <FiLogIn /> {todayAttendance?.checkIn ? 'Checked In' : (attendanceLoading ? 'Checking In...' : 'Check In')}
-            </button>
-            <button
-              className="dash-btn dash-btn-secondary"
-              onClick={handleCheckOut}
-              disabled={attendanceLoading || !todayAttendance?.checkIn || Boolean(todayAttendance?.checkOut)}
-            >
-              <FiLogOut /> {todayAttendance?.checkOut ? 'Checked Out' : (attendanceLoading ? 'Checking Out...' : 'Check Out')}
-            </button>
-          </div>
+          <DataTable columns={teamColumns} data={teamSnapshot} searchable={false} pageSize={8} />
         </div>
-        <div className="dash-card">
+
+        <div className="dash-card manager-dashboard-section-card manager-dashboard-table-card">
           <div className="dash-card-header">
-            <h3 className="dash-card-title">Pending Actions</h3>
+            <h3 className="dash-card-title">Recent Tasks</h3>
           </div>
-          <div className="manager-dashboard-list">
-            <div className="manager-dashboard-list-item">
-              <span>Pending Leave Approvals</span>
-              <strong>{pendingLeaves.length}</strong>
-            </div>
-            <div className="manager-dashboard-list-item">
-              <span>Pending Requests</span>
-              <strong>{pendingRequestCount}</strong>
-            </div>
-            <div className="manager-dashboard-list-item">
-              <span>Total Tasks</span>
-              <strong>{tasks.length}</strong>
-            </div>
-            <div className="manager-dashboard-list-item">
-              <span>Open Tasks</span>
-              <strong>{activeTasks}</strong>
-            </div>
-          </div>
+          <DataTable columns={taskColumns} data={recentTasks} searchable={false} pageSize={8} />
         </div>
-      </div>
-
-      <div className="dash-card">
-        <div className="dash-card-header">
-          <h3 className="dash-card-title">Recent Tasks</h3>
-        </div>
-        <DataTable columns={taskColumns} data={recentTasks} searchable={false} pageSize={8} />
-      </div>
-
-      <div className="dash-card">
-        <div className="dash-card-header">
-          <h3 className="dash-card-title">Team Snapshot</h3>
-        </div>
-        <DataTable columns={teamColumns} data={teamSnapshot} searchable={false} pageSize={8} />
       </div>
     </DashboardLayout>
   )

@@ -1,0 +1,60 @@
+.manager-announcements-header {
+  background: var(--dash-surface);
+  border: 1px solid var(--dash-border);
+  border-radius: var(--dash-radius);
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1rem;
+  box-shadow: var(--dash-shadow);
+}
+
+.manager-announcement-feedback {
+  border-left: 4px solid var(--dash-border);
+}
+
+.manager-announcement-feedback.is-error {
+  border-left-color: var(--dash-danger);
+  background: color-mix(in srgb, var(--dash-danger) 10%, var(--dash-surface) 90%);
+}
+
+.manager-announcement-feedback.is-success {
+  border-left-color: var(--dash-success);
+  background: color-mix(in srgb, var(--dash-success) 10%, var(--dash-surface) 90%);
+}
+
+.manager-announcements-summary-grid,
+.manager-announcements-table-grid {
+  margin-bottom: 1rem;
+}
+
+.manager-announcements-table-card {
+  margin-bottom: 0;
+}
+
+.manager-announcements-table-card .dash-card-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.manager-announcement-title-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.manager-announcement-title-cell small {
+  color: var(--dash-text-secondary);
+  font-size: 12px;
+}
+
+.manager-announcement-message-cell {
+  display: inline-block;
+  max-width: 340px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.manager-announcements-compose-card {
+  margin-bottom: 0;
+}
